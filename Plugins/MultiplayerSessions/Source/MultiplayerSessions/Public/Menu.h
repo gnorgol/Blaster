@@ -13,7 +13,7 @@
 #include "OnlineSessionSettings.h"
 #pragma warning(push)
 #pragma warning(disable: 4996)
-#include "../Steam/steam_api.h"
+#include "steam/steam_api.h"
 #pragma warning(pop)
 
 
@@ -41,7 +41,7 @@ class MULTIPLAYERSESSIONS_API UMenu : public UCommonActivatableWidget
 	GENERATED_BODY()
 public:
 	UFUNCTION(BlueprintCallable)
-		void MenuSetup(int32 NumberOfPublicConnections = 4 , FString TypeOfMatch = TEXT("FreeForAll"), FString LobbyPath = TEXT("/Game/ThirdPerson/Maps/Lobby"), FString MapName = TEXT("Hangar"));
+		void MenuSetup(int32 NumberOfPublicConnections = 4 , FString TypeOfMatch = TEXT("FreeForAll"), FString LobbyPath = TEXT("/Game/Maps/Lobby"), FString MapName = TEXT("Hangar"));
 	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))
 		UButton* HostButton;
 	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))

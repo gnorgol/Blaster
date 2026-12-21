@@ -8,6 +8,7 @@
 #include "GameFramework/GameModeBase.h"
 #include <Blaster/Character/BlasterCharacter.h>
 #include "InputMappingContext.h"
+#include "Blaster/Input/InputMappingUtils.h"
 #include "KeyMappingButton.h"
 #include "Components/InputKeySelector.h"
 #include <Components/TextBlock.h>
@@ -227,8 +228,7 @@ void UMenuInGame::MenuTeardown()
 				if (SaveGameInstance && !SaveGameInstance->EnhancedActionMappings.IsEmpty())
 				{
 					//No need to save the mapping context, it is already saved in the save game instance
-					BlastCharacter->BlastCharacterMappingContext->UnmapAll();
-					BlastCharacter->BlastCharacterMappingContext->Mappings = SaveGameInstance->EnhancedActionMappings;
+					BlasterInput::ReplaceMappings(*BlastCharacter->BlastCharacterMappingContext, SaveGameInstance->EnhancedActionMappings);
 
 				}
 				else
@@ -637,7 +637,7 @@ void UMenuInGame::GraphicSettingButtonClicked()
 	//Set DLSS Frame Generation
 	if (NvidiaFrameGenerationBox && UStreamlineLibraryDLSSG::IsDLSSGSupported())
 	{
-		bool bDLSSGEnabled = UStreamlineLibraryDLSSG::GetDLSSGMode() == UStreamlineDLSSGMode::On;
+		bool bDLSSGEnabled = UStreamlineLibraryDLSSG::GetDLSSGMode() != EStreamlineDLSSGMode::Off;
 		DLSSFGCheckBox->SetIsChecked(bDLSSGEnabled);
 		NvidiaFrameGenerationBox->SetVisibility(ESlateVisibility::Visible);
 
@@ -754,16 +754,13 @@ void UMenuInGame::ResetDefaultButtonClicked()
 		switch (PRIMARYLANGID(HIWORD(GetKeyboardLayout(0))))
 		{
 		case LANG_FRENCH:
-			BlasterCharacter->BlastCharacterMappingContext->UnmapAll();
-			BlasterCharacter->BlastCharacterMappingContext->Mappings = BlasterCharacter->BlastCharacterMappingContextAZERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlasterCharacter->BlastCharacterMappingContext, BlasterCharacter->BlastCharacterMappingContextAZERTY->GetMappings());
 			break;
 		case LANG_ENGLISH:
-			BlasterCharacter->BlastCharacterMappingContext->UnmapAll();
-			BlasterCharacter->BlastCharacterMappingContext->Mappings = BlasterCharacter->BlastCharacterMappingContextQWERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlasterCharacter->BlastCharacterMappingContext, BlasterCharacter->BlastCharacterMappingContextQWERTY->GetMappings());
 			break;
 		default:
-			BlasterCharacter->BlastCharacterMappingContext->UnmapAll();
-			BlasterCharacter->BlastCharacterMappingContext->Mappings = BlasterCharacter->BlastCharacterMappingContextQWERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlasterCharacter->BlastCharacterMappingContext, BlasterCharacter->BlastCharacterMappingContextQWERTY->GetMappings());
 			break;
 		}
 		//Set slider to default sensitivity
@@ -1293,7 +1290,7 @@ EUpscaleMode UMenuInGame::GetUpscaleModeFromDisplayName(FString DisplayName)
 TArray<EUpscaleMode> UMenuInGame::GetUpscaleModes()
 {
 	TArray<EUpscaleMode> UpscaleModes;
-	const UEnum* Enum = FindObject<UEnum>(ANY_PACKAGE, TEXT("EUpscaleMode"), true);
+	const UEnum* Enum = StaticEnum<EUpscaleMode>();
 
 	for (int i = 0; i < Enum->NumEnums() -1 ; i++) // -1 to remove the Max value
 	{
@@ -1536,7 +1533,7 @@ void UMenuInGame::OnNISSharpnessSliderMouseEnd()
 
 void UMenuInGame::OnDLSSFGCheckBoxChanged(bool bIsChecked)
 {
-	UStreamlineDLSSGMode DLSSGMode = bIsChecked ? UStreamlineDLSSGMode::On : UStreamlineDLSSGMode::Off;
+	EStreamlineDLSSGMode DLSSGMode = bIsChecked ? EStreamlineDLSSGMode::On2X : EStreamlineDLSSGMode::Off;
 	UStreamlineLibraryDLSSG::SetDLSSGMode(DLSSGMode);
 }
 

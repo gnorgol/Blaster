@@ -32,13 +32,13 @@ public class MultiplayerSessions : ModuleRules
 				"UMG",
 				"Slate",
 				"SlateCore",
-                "CommonUI"
+				"CommonUI",
+				"Steamworks"
 				// ... add other public dependencies that you statically link with here ...
 			}
 			);
-		PublicAdditionalLibraries.Add(Path.Combine(ModuleDirectory, "Steam","lib", "steam_api64.lib"));
-			
-		
+
+
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{

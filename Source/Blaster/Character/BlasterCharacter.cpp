@@ -32,6 +32,7 @@
 #include "Blaster/PlayerController/SaveInputMapping.h"
 #include "Blaster/PlayerController/SaveSensitivity.h"
 #include "InputMappingContext.h"
+#include "Blaster/Input/InputMappingUtils.h"
 #include "PlayerMappableKeySettings.h"
 #include <Blaster/PlayerController/BlasterLobbyPlayerController.h>
 #define WIN32_LEAN_AND_MEAN
@@ -423,16 +424,13 @@ void ABlasterCharacter::BeginPlay()
 	switch (PRIMARYLANGID(HIWORD(GetKeyboardLayout(0))))
 	{
 		case LANG_FRENCH:
-			BlastCharacterMappingContext->UnmapAll();
-			BlastCharacterMappingContext->Mappings = BlastCharacterMappingContextAZERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, BlastCharacterMappingContextAZERTY->GetMappings());
 		break;
 		case LANG_ENGLISH:
-			BlastCharacterMappingContext->UnmapAll();
-			BlastCharacterMappingContext->Mappings = BlastCharacterMappingContextQWERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, BlastCharacterMappingContextQWERTY->GetMappings());
 			break;
 		default:
-			BlastCharacterMappingContext->UnmapAll();
-			BlastCharacterMappingContext->Mappings = BlastCharacterMappingContextQWERTY->GetMappings();			
+			BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, BlastCharacterMappingContextQWERTY->GetMappings());
 			break;
 	}
 	if (HasAuthority())
@@ -617,8 +615,7 @@ void ABlasterCharacter::PollInit()
 				if (SaveGameInstance && !SaveGameInstance->EnhancedActionMappings.IsEmpty())
 				{
 					//Load the saved mapping and add it to the subsystem
-					BlastCharacterMappingContext->UnmapAll();
-					BlastCharacterMappingContext->Mappings = SaveGameInstance->EnhancedActionMappings;
+					BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, SaveGameInstance->EnhancedActionMappings);
 					Subsystem->AddMappingContext(BlastCharacterMappingContext, 0);
 					Subsystem->AddMappingContext(BlastCharacterMappingContextController, 1);
 				}
@@ -642,8 +639,7 @@ void ABlasterCharacter::PollInit()
 				if (SaveGameInstance && !SaveGameInstance->EnhancedActionMappings.IsEmpty())
 				{
 					//Load the saved mapping and add it to the subsystem
-					BlastCharacterMappingContext->UnmapAll();
-					BlastCharacterMappingContext->Mappings = SaveGameInstance->EnhancedActionMappings;
+					BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, SaveGameInstance->EnhancedActionMappings);
 					Subsystem->AddMappingContext(BlastCharacterMappingContext, 0);
 					Subsystem->AddMappingContext(BlastCharacterMappingContextController, 1);
 				}
@@ -685,8 +681,7 @@ void ABlasterCharacter::SaveInputMapping(FEnhancedActionKeyMapping OldMapping, F
 	// Save the game instance
 	bool bSuccess = UGameplayStatics::SaveGameToSlot(SaveGameInstance, TEXT("BlasterInputMapping"), 0);
 
-	BlastCharacterMappingContext->UnmapAll();
-	BlastCharacterMappingContext->Mappings = SaveGameInstance->EnhancedActionMappings;
+	BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, SaveGameInstance->EnhancedActionMappings);
 
 
 

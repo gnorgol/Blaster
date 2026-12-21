@@ -26,10 +26,14 @@
 			"Name": "OnlineSubsystem",
 			"Enabled": true
 		},
-    {
-      "Name": "OnlineSubsystemSteam",
-      "Enabled": true
-    }
+		{
+			"Name": "OnlineSubsystemSteam",
+			"Enabled": true
+		},
+		{
+			"Name": "CommonUI",
+			"Enabled": true
+		}
 
 	]
 }

@@ -1,4 +1,8 @@
 #pragma once
+
+#include "CoreMinimal.h"
+#include "UpscaleMode.generated.h"
+
 UENUM(BlueprintType)
 enum class EUpscaleMode : uint8
 {

@@ -8,6 +8,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedInputComponent.h"
 #include "InputMappingContext.h"
+#include "Blaster/Input/InputMappingUtils.h"
 #include <Blaster/PlayerController/SaveInputMapping.h>
 #include <Kismet/GameplayStatics.h>
 #include "PlayerMappableKeySettings.h"
@@ -41,8 +42,7 @@ void ABlasterSpectator::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	if (SaveGameInstance && !SaveGameInstance->EnhancedActionMappings.IsEmpty())
 	{
 		//Load the saved mapping and add it to the subsystem
-		BlastCharacterMappingContext->UnmapAll();
-		BlastCharacterMappingContext->Mappings = SaveGameInstance->EnhancedActionMappings;
+		BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, SaveGameInstance->EnhancedActionMappings);
 	}
 	else
 	{
@@ -50,16 +50,13 @@ void ABlasterSpectator::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		switch (PRIMARYLANGID(HIWORD(GetKeyboardLayout(0))))
 		{
 		case LANG_FRENCH:
-			BlastCharacterMappingContext->UnmapAll();
-			BlastCharacterMappingContext->Mappings = BlastCharacterMappingContextAZERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, BlastCharacterMappingContextAZERTY->GetMappings());
 			break;
 		case LANG_ENGLISH:
-			BlastCharacterMappingContext->UnmapAll();
-			BlastCharacterMappingContext->Mappings = BlastCharacterMappingContextQWERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, BlastCharacterMappingContextQWERTY->GetMappings());
 			break;
 		default:
-			BlastCharacterMappingContext->UnmapAll();
-			BlastCharacterMappingContext->Mappings = BlastCharacterMappingContextQWERTY->GetMappings();
+			BlasterInput::ReplaceMappings(*BlastCharacterMappingContext, BlastCharacterMappingContextQWERTY->GetMappings());
 			break;
 		}
 	}
