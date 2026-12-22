@@ -45,7 +45,7 @@ void ABlasterPlayerController::BrodcastKillFeed(APlayerState* Killer, APlayerSta
 void ABlasterPlayerController::ClientKillFeed_Implementation(APlayerState* Killer, APlayerState* Victim, EWeaponType WeaponTypeUsed)
 {
 	BlasterHUD = BlasterHUD == nullptr ? Cast<ABlasterHUD>(GetHUD()) : BlasterHUD;
-	if (Killer && Victim && BlasterHUD)
+	if (Killer && Victim && BlasterHUD && IsValid(BlasterHUD->CharacterOverlay))
 	{
 		FText KillerName = Killer ? FText::FromString(Killer->GetPlayerName()) : FText::FromString("Unknown");
 		FText VictimName = Victim ? FText::FromString(Victim->GetPlayerName()) : FText::FromString("Unknown");

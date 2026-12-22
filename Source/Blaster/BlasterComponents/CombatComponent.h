@@ -33,6 +33,7 @@ public:
 
 	
 	void Reload();
+	void ReloadForAI();
 	UFUNCTION(BlueprintCallable)
 	void FinishReloading();
 	void FireButtonPressed(bool bPressed);
@@ -57,6 +58,9 @@ public:
 	void PickUpAmmo(EWeaponType WeaponType, int32 AmmoAmount);
 	bool bLocallyReloading = false;
 	void RemoveCrosshair();
+	void SetAimingForAI(bool bIsAiming);
+	bool TryThrowGrenadeForAI(const FVector& Target);
+	void SetHitTargetForAI(const FVector& InHitTarget) { HitTarget = InHitTarget; }
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
@@ -121,6 +125,10 @@ UFUNCTION(NetMulticast, Reliable)
 	void EquipSecondaryWeapon(AWeapon* WeaponToEquip);
 
 private:
+	bool bSwapAttached = false;
+	bool bGrenadeLaunched = true;
+	FVector AIGrenadeTarget = FVector::ZeroVector;
+
 	UPROPERTY()
 	ABlasterCharacter* Character;
 	UPROPERTY()
@@ -178,6 +186,7 @@ private:
 	void InterpFOV(float DeltaTime);
 
 	FTimerHandle FireTimerHandle;
+	FTimerHandle AIReloadTimerHandle;
 
 
 
@@ -243,6 +252,8 @@ private:
 
 public:
 	FORCEINLINE int32 GetGrenades() const { return GrenadeAmount; }
+	FORCEINLINE AWeapon* GetSecondaryWeapon() const { return SecondaryWeapon; }
+	FORCEINLINE int32 GetCarriedAmmo() const { return CarriedAmmo; }
 	bool ShouldSwapWeapon();
 
 };

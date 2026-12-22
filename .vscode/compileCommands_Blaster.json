@@ -1,0 +1,786 @@
+[
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSSMoviePipelineSupport\\Source\\DLSSMoviePipelineSupport\\Private\\DLSSMoviePipelineSupportModule.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSMoviePipelineSupport.10.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSSMoviePipelineSupport\\Source\\DLSSMoviePipelineSupport\\Private\\Graph\\Nodes\\MovieGraphDLSSRenderPassNode.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSMoviePipelineSupport.10.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSSMoviePipelineSupport\\Source\\DLSSMoviePipelineSupport\\Private\\MoviePipelineDLSSSetting.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSMoviePipelineSupport.10.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSSBlueprint\\Private\\DLSSLibrary.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSBlueprint.19.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSSBlueprint\\Private\\Tests\\DLSSUpscalerModularFeatureTest.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSBlueprint.19.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSSEditor\\Private\\DLSSEditor.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSEditor.15.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSSUtility\\Private\\BiasCurrentColorPass.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSUtility.22.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSSUtility\\Private\\DLSSUtility.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSUtility.22.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSSUtility\\Private\\GBufferResolvePass.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSUtility.22.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSSUtility\\Private\\VelocityCombinePass.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSSUtility.22.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSS\\Private\\DLSS.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSS.21.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSS\\Private\\DLSSDenoiser.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSS.21.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSS\\Private\\DLSSUpscaler.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSS.21.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSS\\Private\\DLSSUpscalerHistory.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSS.21.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSS\\Private\\DLSSUpscalerModularFeature.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSS.21.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\DLSS\\Private\\Tests\\DLSSTest.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\DLSS.21.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\NGXD3D11RHI\\Private\\NGXD3D11RHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NGXD3D11RHI.23.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\NGXD3D12RHI\\Private\\NGXD3D12RHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NGXD3D12RHI.17.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\NGXRHI\\Private\\NGXRHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NGXRHI.25.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\NGXVulkanRHIPreInit\\Private\\NGXVulkanRHIPreInit.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NGXVulkanRHIPreInit.26.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\DLSS\\Source\\NGXVulkanRHI\\Private\\NGXVulkanRHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NGXVulkanRHI.24.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\MultiplayerSessions\\Source\\MultiplayerSessions\\Private\\ButtonJoinGame.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\MultiplayerSessions.9.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\MultiplayerSessions\\Source\\MultiplayerSessions\\Private\\Menu.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\MultiplayerSessions.9.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\MultiplayerSessions\\Source\\MultiplayerSessions\\Private\\MultiplayerSessions.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\MultiplayerSessions.9.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\MultiplayerSessions\\Source\\MultiplayerSessions\\Private\\MultiplayerSessionsSubsystem.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\MultiplayerSessions.9.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\NIS\\Source\\NISBlueprint\\Private\\NISLibrary.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NISBlueprint.8.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\NIS\\Source\\NISCore\\Private\\NISCore.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NISCore.11.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\NIS\\Source\\NISCore\\Private\\NISUpscaler.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NISCore.11.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\NIS\\Source\\NISShaders\\Private\\NISShaders.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\NISShaders.13.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineBlueprint\\Private\\StreamlineLibrary.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineBlueprint.4.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineCore\\Private\\StreamlineCore.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineCore.6.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineCore\\Private\\StreamlineDLSSG.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineCore.6.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineCore\\Private\\StreamlineDLSSGCustomPresent.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineCore.6.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineCore\\Private\\StreamlineDeepDVC.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineCore.6.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineCore\\Private\\StreamlineReflex.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineCore.6.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineCore\\Private\\StreamlineViewExtension.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineCore.6.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineCore\\Private\\StreamlineViewTracking.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineCore.6.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineD3D11RHI\\Private\\StreamlineD3D11RHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineD3D11RHI.18.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineD3D12RHI\\Private\\StreamlineD3D12RHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineD3D12RHI.16.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineDXGIRHI\\Private\\StreamlineDXGIRHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineDXGIRHI.0.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineDXGIRHI\\Private\\StreamlineDXGISwapchainProxy.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineDXGIRHI.0.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineExtension\\Private\\StreamlineExtension.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineExtension.20.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineExtension\\Private\\StreamlineFeatureSupport.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineExtension.20.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineRHI\\Private\\StreamlineAPI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineRHI.1.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineRHI\\Private\\StreamlineRHI.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineRHI.1.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineRHI\\Private\\StreamlineSecureLoad.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineRHI.1.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineShaders\\Private\\StreamlineShaders.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineShaders.5.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineShaders\\Private\\UIHintExtractionPass.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineShaders.5.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineCore\\Source\\StreamlineShaders\\Private\\VelocityCombinePass.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineShaders.5.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineDLSSG\\Source\\StreamlineDLSSGBlueprint\\Private\\StreamlineLibraryDLSSG.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineDLSSGBlueprint.14.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineDLSSG\\Source\\StreamlineDLSSGBlueprint\\Private\\Tests\\DLSSFGModeTest.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineDLSSGBlueprint.14.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineDeepDVC\\Source\\StreamlineDeepDVCBlueprint\\Private\\StreamlineLibaryDeepDVC.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineDeepDVCBlueprint.2.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineNGXCommon\\Source\\StreamlineNGXCommon\\Private\\StreamlineNGXCommon.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineNGXCommon.12.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Plugins\\StreamlineReflex\\Source\\StreamlineReflexBlueprint\\Private\\StreamlineLibraryReflex.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\StreamlineReflexBlueprint.3.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\AI\\BlasterAIController.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Blaster.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\BlasterComponents\\BuffComponent.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\BlasterComponents\\CombatComponent.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\BlasterComponents\\LagCompensationComponent.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Character\\BlastAnimInstance.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Character\\BlasterCharacter.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\GameMode\\BlasterGameMode.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\GameMode\\LobbyGameMode.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\GameMode\\TeamsGameMode.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\GameState\\BlasterGameState.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\AnnouncementWidget.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\BlasterHUD.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\CharacterOverlay.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\ChatBox.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\KeyMappingButton.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\KillAnnoucement.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\MenuInGame.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\OverheadWidget.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\SaveGraphicsSetting.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\HUD\\StartGame.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Interfaces\\InteractWithCrosshairsInterface.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Pickups\\AmmoPickup.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Pickups\\HealthPickup.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Pickups\\Pickup.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Pickups\\PickupSpawnPoint.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Pickups\\ShieldPickup.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\PlayerController\\BlasterLobbyPlayerController.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\PlayerController\\BlasterPlayerController.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\PlayerController\\SaveInputMapping.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\PlayerController\\SaveSensitivity.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\PlayerStart\\TeamPlayerStart.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\PlayerState\\BlasterPlayerState.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Spectator\\BlasterSpectator.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\BulletShells.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\HitScanWeapon.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\Projectile.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\ProjectileBullet.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\ProjectileGrenade.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\ProjectileRocket.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\ProjectileWeapon.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\RocketMovementComponent.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\Shotgun.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	},
+	{
+		"file": "C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\Source\\Blaster\\Weapon\\Weapon.cpp",
+		"arguments": [
+			"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.50.35717\\bin\\Hostx64\\x64\\cl.exe",
+			"@C:\\Users\\BurstRun\\Documents\\Unreal Projects\\Blaster-UE59\\.vscode\\compileCommands_Blaster\\Blaster.7.rsp"
+		],
+		"directory": "C:\\Users\\BurstRun\\Epic Games\\UE_5.9\\Engine\\Source"
+	}
+]

@@ -2,12 +2,15 @@
 
 
 #include "BlasterGameMode.h"
+#include "Blaster/AI/BlasterAIController.h"
 #include "Blaster/Character/BlasterCharacter.h"
 #include "Blaster/PlayerController/BlasterPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerStart.h"
 #include "Blaster/PlayerState/BlasterPlayerState.h"
 #include "Blaster/GameState/BlasterGameState.h"
+#include "EngineUtils.h"
+#include "MultiplayerSessionsSubsystem.h"
 
 
 namespace MatchState
@@ -22,12 +25,161 @@ namespace MatchState
 ABlasterGameMode::ABlasterGameMode()
 {
 	bDelayedStart = true;
+	BotControllerClass = ABlasterAIController::StaticClass();
+
+	EasyBotSettings.ReactionTime = 0.8f;
+	EasyBotSettings.AimErrorRadius = 220.f;
+	EasyBotSettings.DetectionRange = 2800.f;
+	EasyBotSettings.AttackRange = 2200.f;
+	EasyBotSettings.PreferredCombatDistance = 950.f;
+	EasyBotSettings.TargetRefreshInterval = 0.8f;
+	EasyBotSettings.AimRefreshInterval = 0.2f;
+
+	NormalBotSettings = FBotDifficultySettings();
+
+	HardBotSettings.ReactionTime = 0.15f;
+	HardBotSettings.AimErrorRadius = 35.f;
+	HardBotSettings.DetectionRange = 6000.f;
+	HardBotSettings.AttackRange = 5000.f;
+	HardBotSettings.PreferredCombatDistance = 550.f;
+	HardBotSettings.TargetRefreshInterval = 0.2f;
+	HardBotSettings.AimRefreshInterval = 0.06f;
 }
+
 void ABlasterGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 	LevelStartingTime = GetWorld()->GetTimeSeconds();
+	ScheduleBotReconciliation();
 }
+
+void ABlasterGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	Super::PostLogin(NewPlayer);
+	ScheduleBotReconciliation();
+}
+
+void ABlasterGameMode::Logout(AController* Exiting)
+{
+	Super::Logout(Exiting);
+	ScheduleBotReconciliation();
+}
+
+void ABlasterGameMode::ScheduleBotReconciliation()
+{
+	if (GetWorld() == nullptr)
+	{
+		return;
+	}
+
+	if (!bFillEmptySlotsWithBots)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Blaster bots are disabled by the active GameMode Blueprint"));
+		return;
+	}
+
+	GetWorldTimerManager().SetTimer(BotReconciliationTimer, this, &ABlasterGameMode::ReconcileBots, 0.5f, false);
+}
+
+void ABlasterGameMode::ReconcileBots()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	TSubclassOf<ABlasterAIController> EffectiveBotControllerClass = BotControllerClass;
+	if (EffectiveBotControllerClass == nullptr)
+	{
+		EffectiveBotControllerClass = ABlasterAIController::StaticClass();
+	}
+
+	int32 HumanPlayerCount = 0;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		++HumanPlayerCount;
+	}
+
+	TArray<ABlasterAIController*> ExistingBots;
+	for (TActorIterator<ABlasterAIController> It(GetWorld()); It; ++It)
+	{
+		ExistingBots.Add(*It);
+	}
+
+	const int32 DesiredBotCount = FMath::Max(0, GetTargetPlayerCount() - HumanPlayerCount);
+	UE_LOG(LogTemp, Display, TEXT("Bot reconciliation: humans=%d existingBots=%d desiredBots=%d"), HumanPlayerCount, ExistingBots.Num(), DesiredBotCount);
+	while (ExistingBots.Num() > DesiredBotCount)
+	{
+		ABlasterAIController* BotController = ExistingBots.Pop();
+		OnBotRemoved(BotController);
+		if (APawn* BotPawn = BotController->GetPawn())
+		{
+			BotPawn->Destroy();
+		}
+		BotController->Destroy();
+	}
+
+	for (int32 BotNumber = ExistingBots.Num(); BotNumber < DesiredBotCount; ++BotNumber)
+	{
+		ABlasterAIController* BotController = GetWorld()->SpawnActor<ABlasterAIController>(EffectiveBotControllerClass);
+		if (BotController == nullptr)
+		{
+			UE_LOG(LogTemp, Error, TEXT("Unable to spawn Blaster bot controller"));
+			break;
+		}
+
+		BotController->ConfigureBot(BotDifficulty, GetBotDifficultySettings(), NextBotIndex++);
+		RestartPlayer(BotController);
+		if (BotController->GetPawn() == nullptr)
+		{
+			UE_LOG(LogTemp, Error, TEXT("Unable to spawn a pawn for Blaster bot"));
+			BotController->Destroy();
+			continue;
+		}
+		UE_LOG(LogTemp, Display, TEXT("Spawned Blaster bot %s"), *BotController->GetName());
+		OnBotSpawned(BotController);
+	}
+}
+
+int32 ABlasterGameMode::GetTargetPlayerCount() const
+{
+	const UGameInstance* GameInstance = GetGameInstance();
+	const UMultiplayerSessionsSubsystem* SessionsSubsystem = GameInstance ? GameInstance->GetSubsystem<UMultiplayerSessionsSubsystem>() : nullptr;
+	if (SessionsSubsystem && SessionsSubsystem->DesiredNumPublicConnections > 0)
+	{
+		return SessionsSubsystem->DesiredNumPublicConnections;
+	}
+	return FMath::Max(1, FallbackTargetPlayerCount);
+}
+
+const FBotDifficultySettings& ABlasterGameMode::GetBotDifficultySettings() const
+{
+	switch (BotDifficulty)
+	{
+	case EBotDifficulty::Easy:
+		return EasyBotSettings;
+	case EBotDifficulty::Hard:
+		return HardBotSettings;
+	case EBotDifficulty::Normal:
+	default:
+		return NormalBotSettings;
+	}
+}
+
+void ABlasterGameMode::OnBotSpawned(ABlasterAIController* BotController)
+{
+}
+
+void ABlasterGameMode::OnBotRemoved(ABlasterAIController* BotController)
+{
+	ABlasterGameState* BlasterGameState = GetGameState<ABlasterGameState>();
+	ABlasterPlayerState* BotPlayerState = BotController ? BotController->GetPlayerState<ABlasterPlayerState>() : nullptr;
+	if (BlasterGameState && BotPlayerState)
+	{
+		BlasterGameState->TopScoringPlayers.Remove(BotPlayerState);
+	}
+}
+
 void ABlasterGameMode::OnMatchStateSet()
 {
 	Super::OnMatchStateSet();
@@ -81,23 +233,18 @@ void ABlasterGameMode::Tick(float DeltaTime)
 	}
 }
 
-void ABlasterGameMode::PlayerEliminated(ABlasterCharacter* EliminatedPlayer, ABlasterPlayerController* VictimController, ABlasterPlayerController* Killer, EWeaponType KillerWeaponType)
+void ABlasterGameMode::PlayerEliminated(ABlasterCharacter* EliminatedPlayer, AController* VictimController, AController* Killer, EWeaponType KillerWeaponType)
 {
-	if (Killer == nullptr || Killer->PlayerState == nullptr) return;
-	if (VictimController == nullptr || VictimController->PlayerState == nullptr) return;
-	ABlasterPlayerState* KillerPlayerState = Killer ? Cast<ABlasterPlayerState>(Killer->PlayerState) : nullptr;
-	ABlasterPlayerState* VictimPlayerState = VictimController ? Cast<ABlasterPlayerState>(VictimController->PlayerState) : nullptr;
+	ABlasterPlayerState* KillerPlayerState = Killer ? Killer->GetPlayerState<ABlasterPlayerState>() : nullptr;
+	ABlasterPlayerState* VictimPlayerState = VictimController ? VictimController->GetPlayerState<ABlasterPlayerState>() : nullptr;
 	ABlasterGameState* BlasterGameState = GetGameState<ABlasterGameState>();
-	
 
 	if (VictimPlayerState)
 	{
 		VictimPlayerState->AddToDefeats(1);
-		VictimPlayerState->SetKilledBy(KillerPlayerState->GetPlayerName());
-		//clear killed by after 5 seconds
+		VictimPlayerState->SetKilledBy(KillerPlayerState ? KillerPlayerState->GetPlayerName() : FString());
 		FTimerHandle KilledByTimer;
 		GetWorldTimerManager().SetTimer(KilledByTimer, [VictimPlayerState]() {VictimPlayerState->SetKilledBy(""); }, 5.f, false);
-		//VictimPlayerState->UpdateKilledByFieldHUD(VictimPlayerState->GetPlayerName(), KillerPlayerState->GetPlayerName());
 	}
 	if (KillerPlayerState && KillerPlayerState != VictimPlayerState && BlasterGameState)
 	{
@@ -166,11 +313,15 @@ void ABlasterGameMode::RequestRespawn(ACharacter* CharacterToRespawn, AControlle
 	if (Controller)
 	{
 		TArray<AActor*> PlayerStarts;
-		UGameplayStatics::GetAllActorsOfClass(this,APlayerStart::StaticClass(),PlayerStarts);
-		int32 RandomIndex = FMath::RandRange(0, PlayerStarts.Num() - 1);
-		
-		RestartPlayerAtPlayerStart(Controller, PlayerStarts[RandomIndex]);
+		UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), PlayerStarts);
+		if (PlayerStarts.IsEmpty())
+		{
+			RestartPlayer(Controller);
+			return;
+		}
 
+		const int32 RandomIndex = FMath::RandRange(0, PlayerStarts.Num() - 1);
+		RestartPlayerAtPlayerStart(Controller, PlayerStarts[RandomIndex]);
 	}
 }
 

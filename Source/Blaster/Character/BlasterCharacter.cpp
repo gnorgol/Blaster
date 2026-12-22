@@ -3,6 +3,7 @@
 
 #include "BlasterCharacter.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "AIController.h"
 #include "Camera/CameraComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedInputComponent.h"
@@ -738,6 +739,12 @@ void ABlasterCharacter::RotateInPlace(float DeltaTime)
 		TurningInPlace = ETurningInPlace::ETIP_NotTurning;
 		return;
 	}
+	if (GetController() && GetController()->IsA<AAIController>())
+	{
+		AimOffset(DeltaTime);
+		return;
+	}
+
 	if (GetLocalRole() > ENetRole::ROLE_SimulatedProxy && IsLocallyControlled())
 	{
 		AimOffset(DeltaTime);
@@ -1032,6 +1039,11 @@ void ABlasterCharacter::PlayReloadMontage()
 		AnimInstance->Montage_JumpToSection(SectionName);
 	}
 }
+bool ABlasterCharacter::CanPlayThrowGrenadeMontage() const
+{
+	return ThrowGrenadeMontage && GetMesh()->GetAnimInstance();
+}
+
 void ABlasterCharacter::PlayThrowGrenadeMontage()
 {
 	if (CombatComponent == nullptr || CombatComponent->EquippedWeapon == nullptr)
@@ -1102,16 +1114,10 @@ void ABlasterCharacter::ReceiveDamage(AActor* DamageActor, float DamageAmount, c
 
 	if (Health == 0.f)
 	{
-		//Die
 		if (BlasterGameMode)
 		{
-			BlasterPlayerController = BlasterPlayerController == nullptr ? Cast<ABlasterPlayerController>(Controller) : BlasterPlayerController;
-			ABlasterPlayerController* AttackerController = Cast<ABlasterPlayerController>(InstigatedBy);
-			BlasterGameMode->PlayerEliminated(this, BlasterPlayerController, AttackerController, WeaponTypes);
-
-
+			BlasterGameMode->PlayerEliminated(this, Controller, InstigatedBy, WeaponTypes);
 		}
-
 	}
 
 	

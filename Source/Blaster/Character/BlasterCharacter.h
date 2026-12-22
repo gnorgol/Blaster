@@ -57,6 +57,7 @@ public:
 	void PlayDeathMontage();
 	void PlayReloadMontage();
 	void PlayThrowGrenadeMontage();
+	bool CanPlayThrowGrenadeMontage() const;
 	void PlaySwapMontage();
 
 	UPROPERTY(Replicated)

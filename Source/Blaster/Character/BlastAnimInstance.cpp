@@ -30,7 +30,8 @@ void UBlastAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	Speed = Velocity.Size();
 
 	bIsInAir = BlasterCharacter->GetCharacterMovement()->IsFalling();
-	bIsAccelerating = BlasterCharacter->GetCharacterMovement()->GetCurrentAcceleration().Size() > 0.f ? true : false;
+	const bool bHasMovementAcceleration = !BlasterCharacter->GetCharacterMovement()->GetCurrentAcceleration().IsNearlyZero();
+	bIsAccelerating = bHasMovementAcceleration || (!BlasterCharacter->IsPlayerControlled() && Speed > 3.f);
 	bWeaponEquipped = BlasterCharacter->IsWeaponEquipped();
 	EquippedWeapon = BlasterCharacter->GetEquippedWeapon();
 	bIsCrouching = BlasterCharacter->bIsCrouched;

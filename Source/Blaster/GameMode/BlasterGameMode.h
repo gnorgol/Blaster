@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameMode.h"
+#include "Blaster/AI/BlasterAIController.h"
 #include <Blaster/Weapon/WeaponTypes.h>
 #include "BlasterGameMode.generated.h"
 
@@ -23,11 +24,13 @@ UCLASS()
 class BLASTER_API ABlasterGameMode : public AGameMode
 {
 	GENERATED_BODY()
-	
+
 public:
 	ABlasterGameMode();
 	virtual void Tick(float DeltaTime) override;
-	virtual void PlayerEliminated(ABlasterCharacter* EliminatedPlayer, ABlasterPlayerController* VictimController, ABlasterPlayerController* Killer , EWeaponType KillerWeaponType);
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+	virtual void Logout(AController* Exiting) override;
+	virtual void PlayerEliminated(ABlasterCharacter* EliminatedPlayer, AController* VictimController, AController* Killer, EWeaponType KillerWeaponType);
 	virtual void RequestRespawn(ACharacter* CharacterToRespawn , AController* Controller);
 	void PlayerLeftGame(ABlasterPlayerState* PlayerStateLever);
 	virtual float CalculateDamage(AController* Killer, AController* Victim, float Damage);
@@ -46,12 +49,41 @@ public:
 
 	bool bTeamMatch = false;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Bots")
+	bool bFillEmptySlotsWithBots = true;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bots", meta = (ClampMin = "1", UIMin = "1"))
+	int32 FallbackTargetPlayerCount = 4;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bots")
+	EBotDifficulty BotDifficulty = EBotDifficulty::Normal;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bots")
+	TSubclassOf<ABlasterAIController> BotControllerClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bots|Difficulty")
+	FBotDifficultySettings EasyBotSettings;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bots|Difficulty")
+	FBotDifficultySettings NormalBotSettings;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bots|Difficulty")
+	FBotDifficultySettings HardBotSettings;
 
 protected:
 	virtual void BeginPlay() override;
 	virtual void OnMatchStateSet() override;
+	virtual void OnBotSpawned(ABlasterAIController* BotController);
+	virtual void OnBotRemoved(ABlasterAIController* BotController);
 private:
+	void ScheduleBotReconciliation();
+	void ReconcileBots();
+	int32 GetTargetPlayerCount() const;
+	const FBotDifficultySettings& GetBotDifficultySettings() const;
+
 	float CountdownTime = 0.0f;
+	FTimerHandle BotReconciliationTimer;
+	int32 NextBotIndex = 1;
 
 public:
 	FORCEINLINE float GetCountdownTime() const { return CountdownTime; }

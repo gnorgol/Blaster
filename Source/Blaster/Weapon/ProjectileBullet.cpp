@@ -41,7 +41,7 @@ void AProjectileBullet::OnHit(UPrimitiveComponent* HitComponent, AActor* OtherAc
 	if (OwnerCharacter)
 	{
 		
-		ABlasterPlayerController* OwnerController = Cast<ABlasterPlayerController>(OwnerCharacter->Controller);
+		AController* OwnerController = OwnerCharacter->GetController();
 		if (OwnerController)
 		{
 
@@ -53,9 +53,10 @@ void AProjectileBullet::OnHit(UPrimitiveComponent* HitComponent, AActor* OtherAc
 				return;
 			}
 			ABlasterCharacter* HitCharacter = Cast<ABlasterCharacter>(OtherActor);
-			if (bUseServerSideRewind && OwnerCharacter->GetLagCompensationComponent() && OwnerCharacter->IsLocallyControlled() && HitCharacter)
+			ABlasterPlayerController* PlayerController = Cast<ABlasterPlayerController>(OwnerController);
+			if (bUseServerSideRewind && PlayerController && OwnerCharacter->GetLagCompensationComponent() && OwnerCharacter->IsLocallyControlled() && HitCharacter)
 			{
-				OwnerCharacter->GetLagCompensationComponent()->ServerProjectileScoreRequest(HitCharacter,TraceStart,InitialVelocity, OwnerController->GetServerTime() - OwnerController->SingleTripTime);
+				OwnerCharacter->GetLagCompensationComponent()->ServerProjectileScoreRequest(HitCharacter,TraceStart,InitialVelocity, PlayerController->GetServerTime() - PlayerController->SingleTripTime);
 			}
 			
 		}

@@ -26,6 +26,9 @@ public:
 		int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 private:
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastPlayPickupSound();
+
 	UPROPERTY(EditAnywhere)
 		USphereComponent* OverlapSphere;
 	UPROPERTY(EditAnywhere)

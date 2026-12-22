@@ -2,6 +2,7 @@
 
 
 #include "CombatComponent.h"
+#include "AIController.h"
 #include "Blaster/Weapon/Weapon.h"
 #include "Blaster/Character/BlasterCharacter.h"
 #include "Engine/SkeletalMeshSocket.h"
@@ -84,7 +85,7 @@ void UCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	if (Character && Character->IsLocallyControlled())
+	if (Character && Character->IsPlayerControlled() && Character->IsLocallyControlled())
 	{
 		SetHUDCrosshair(DeltaTime);
 		FHitResult HitResult;
@@ -206,6 +207,17 @@ void UCombatComponent::FireTimerFinished()
 	}
 	ReloadEmptyWeapon();
 
+}
+
+void UCombatComponent::SetAimingForAI(bool bIsAiming)
+{
+	if (Character == nullptr || EquippedWeapon == nullptr || !Character->HasAuthority())
+	{
+		return;
+	}
+
+	bAiming = bIsAiming;
+	Character->GetCharacterMovement()->MaxWalkSpeed = bAiming ? (BaseWalkSpeed + AimingWalkSpeed) * 0.5f : BaseWalkSpeed;
 }
 
 void UCombatComponent::SetAiming(bool bIsAiming)
@@ -619,11 +631,13 @@ void UCombatComponent::EquipWeapon(AWeapon* WeaponToEquip)
 }
 void UCombatComponent::SwapWeapon()
 {
-	if (CombatState != ECombatState::ECS_Unoccupied || Character == nullptr || !Character->HasAuthority()) return;
+	if (CombatState != ECombatState::ECS_Unoccupied || !Character || !Character->HasAuthority() ||
+		Character->IsDead() || !ShouldSwapWeapon()) return;
 
-	Character->PlaySwapMontage();
+	bSwapAttached = false;
 	CombatState = ECombatState::ECS_SwappingWeapon;
 	Character->bFinishedSwapping = false;
+	Character->PlaySwapMontage();
 }
 void UCombatComponent::EquipPrimaryWeapon(AWeapon* WeaponToEquip)
 {
@@ -771,6 +785,11 @@ void UCombatComponent::AttachActorToBack(AActor* ActorToAttach)
 
 void UCombatComponent::Reload()
 {
+	if (Character && Character->GetController<AAIController>())
+	{
+		ReloadForAI();
+		return;
+	}
 
 	if (CarriedAmmo > 0 && CombatState == ECombatState::ECS_Unoccupied && EquippedWeapon && !EquippedWeapon->IsFull() && !bLocallyReloading)
 	{
@@ -788,12 +807,26 @@ void UCombatComponent::Reload()
 	
 }
 
-void UCombatComponent::FinishReloading()
+void UCombatComponent::ReloadForAI()
 {
-	if (Character == nullptr)
+	if (Character == nullptr || !Character->HasAuthority() || EquippedWeapon == nullptr || EquippedWeapon->IsFull() || CombatState != ECombatState::ECS_Unoccupied || bLocallyReloading || CarriedAmmo <= 0)
 	{
 		return;
 	}
+
+	CombatState = ECombatState::ECS_Reloading;
+	bLocallyReloading = true;
+	HandleReload();
+	Character->GetWorldTimerManager().SetTimer(AIReloadTimerHandle, this, &UCombatComponent::FinishReloading, 1.1f, false);
+}
+
+void UCombatComponent::FinishReloading()
+{
+	if (!Character || Character->IsDead() || (Character->HasAuthority() && CombatState != ECombatState::ECS_Reloading))
+	{
+		return;
+	}
+	Character->GetWorldTimerManager().ClearTimer(AIReloadTimerHandle);
 	bLocallyReloading = false;
 	if (Character->HasAuthority())
 	{
@@ -947,8 +980,28 @@ void UCombatComponent::UpdateHUDGrenadeAmount()
 }
 bool UCombatComponent::ShouldSwapWeapon()
 {
-	return (EquippedWeapon != nullptr && SecondaryWeapon != nullptr);
+	return IsValid(EquippedWeapon) && IsValid(SecondaryWeapon) && EquippedWeapon != SecondaryWeapon &&
+		EquippedWeapon->GetOwner() == Character && SecondaryWeapon->GetOwner() == Character;
 }
+
+bool UCombatComponent::TryThrowGrenadeForAI(const FVector& Target)
+{
+	if (!Character || !Character->HasAuthority() || Character->IsDead() || Character->IsPlayerControlled() ||
+		CombatState != ECombatState::ECS_Unoccupied || GrenadeAmount <= 0 || !IsValid(EquippedWeapon))
+	{
+		return false;
+	}
+	if (!GrenadeClass || !Character->GetAttachedGrenade() || !Character->CanPlayThrowGrenadeMontage())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s cannot throw grenades: projectile, socket mesh or montage is missing"), *GetNameSafe(Character));
+		return false;
+	}
+
+	AIGrenadeTarget = Target;
+	ThrowGrenade();
+	return true;
+}
+
 void UCombatComponent::ThrowGrenade()
 {
 	
@@ -974,6 +1027,7 @@ void UCombatComponent::ThrowGrenade()
 	}
 	if (Character && Character->HasAuthority())
 	{
+		bGrenadeLaunched = false;
 		GrenadeAmount = FMath::Clamp(GrenadeAmount - 1, 0, MaxGrenadeAmount);
 		UpdateHUDGrenadeAmount();
 	}
@@ -987,6 +1041,7 @@ void UCombatComponent::ServerThrowGrenade_Implementation()
 		return;
 	}
 	CombatState = ECombatState::ECS_ThrowingGrenade;
+	bGrenadeLaunched = false;
 	if (Character)
 	{
 		Character->PlayThrowGrenadeMontage();
@@ -1009,30 +1064,38 @@ void UCombatComponent::JumpToShotgunEndReload()
 
 void UCombatComponent::ThrowGrenadeFinished()
 {
+	if (!Character || Character->IsDead() || (Character->HasAuthority() && CombatState != ECombatState::ECS_ThrowingGrenade))
+	{
+		return;
+	}
 	CombatState = ECombatState::ECS_Unoccupied;
+	ShowAttachedGrenade(false);
 	AttacheActorToRightHand(EquippedWeapon);
 }
 
 void UCombatComponent::FinishSwap()
 {
-	if (Character && Character->HasAuthority())
+	if (!Character || Character->IsDead())
+	{
+		return;
+	}
+	if (Character->HasAuthority() && CombatState == ECombatState::ECS_SwappingWeapon)
 	{
 		CombatState = ECombatState::ECS_Unoccupied;
 	}
-	if (Character)
-	{
-		Character->bFinishedSwapping = true;
-	}
+	Character->bFinishedSwapping = true;
 }
 
 void UCombatComponent::FinishSwapAttachWeapon()
 {
-	if (Character == nullptr || !Character->HasAuthority()) return;
+	if (!Character || !Character->HasAuthority() || Character->IsDead() ||
+		CombatState != ECombatState::ECS_SwappingWeapon || bSwapAttached || !ShouldSwapWeapon())
+	{
+		return;
+	}
 
-	AWeapon* TempWeapon = EquippedWeapon;
-	EquippedWeapon = SecondaryWeapon;
-	SecondaryWeapon = TempWeapon;
-
+	bSwapAttached = true;
+	Swap(EquippedWeapon, SecondaryWeapon);
 	EquippedWeapon->SetWeaponState(EWeaponState::EWS_Equipped);
 	AttacheActorToRightHand(EquippedWeapon);
 	EquippedWeapon->SetHUDAmmo();
@@ -1047,8 +1110,16 @@ void UCombatComponent::FinishSwapAttachWeapon()
 void UCombatComponent::LaunchGrenade()
 {
 	ShowAttachedGrenade(false);
-	
-	if (Character && Character->IsLocallyControlled())
+
+	if (!Character || Character->IsDead())
+	{
+		return;
+	}
+	if (Character->HasAuthority() && !Character->IsPlayerControlled() && CombatState == ECombatState::ECS_ThrowingGrenade)
+	{
+		ServerLaunchGrenade(AIGrenadeTarget);
+	}
+	else if (Character->IsLocallyControlled() && Character->IsPlayerControlled())
 	{
 		ServerLaunchGrenade(HitTarget);
 	}
@@ -1057,8 +1128,9 @@ void UCombatComponent::LaunchGrenade()
 
 void UCombatComponent::ServerLaunchGrenade_Implementation(const FVector_NetQuantize& Target)
 {
-	if (Character && GrenadeClass && Character->GetAttachedGrenade())
+	if (Character && !Character->IsDead() && !bGrenadeLaunched && GrenadeClass && Character->GetAttachedGrenade())
 	{
+		bGrenadeLaunched = true;
 		const FVector SpawnLocation = Character->GetAttachedGrenade()->GetComponentLocation();
 
 		FVector ToTarget = Target - SpawnLocation;
@@ -1070,6 +1142,11 @@ void UCombatComponent::ServerLaunchGrenade_Implementation(const FVector_NetQuant
 		if (World)
 		{
 			SpawnedProjectile = World->SpawnActor<AProjectile>(GrenadeClass, SpawnLocation, ToTarget.Rotation(), SpawnParameters);
+			if (!SpawnedProjectile)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("%s failed to spawn a grenade"), *GetNameSafe(Character));
+				return;
+			}
 			SpawnedProjectile->SetWeaponType(EWeaponType::EWT_Grenade);
 			//Ignore Character
 			if (AProjectileGrenade* Grenade = Cast<AProjectileGrenade>(SpawnedProjectile))

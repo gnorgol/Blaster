@@ -36,6 +36,10 @@ void ATeamsGameMode::HandleMatchHasStarted()
 
 float ATeamsGameMode::CalculateDamage(AController* Killer, AController* Victim, float Damage)
 {
+	if (Killer == nullptr || Victim == nullptr)
+	{
+		return Damage;
+	}
 	ABlasterPlayerState* KillerPlayerState = Killer->GetPlayerState<ABlasterPlayerState>();
 	ABlasterPlayerState* VictimPlayerState = Victim->GetPlayerState<ABlasterPlayerState>();
 	if (KillerPlayerState == nullptr || VictimPlayerState == nullptr)
@@ -49,7 +53,7 @@ float ATeamsGameMode::CalculateDamage(AController* Killer, AController* Victim, 
 	return Damage;
 }
 
-void ATeamsGameMode::PlayerEliminated(ABlasterCharacter* EliminatedPlayer, ABlasterPlayerController* VictimController, ABlasterPlayerController* Killer, EWeaponType KillerWeaponType)
+void ATeamsGameMode::PlayerEliminated(ABlasterCharacter* EliminatedPlayer, AController* VictimController, AController* Killer, EWeaponType KillerWeaponType)
 {
 	Super::PlayerEliminated(EliminatedPlayer, VictimController, Killer, KillerWeaponType);
 
@@ -76,6 +80,44 @@ void ATeamsGameMode::PlayerEliminated(ABlasterCharacter* EliminatedPlayer, ABlas
 ATeamsGameMode::ATeamsGameMode()
 {
 	bTeamMatch = true;
+}
+
+void ATeamsGameMode::OnBotSpawned(ABlasterAIController* BotController)
+{
+	Super::OnBotSpawned(BotController);
+
+	ABlasterGameState* BGameState = GetGameState<ABlasterGameState>();
+	ABlasterPlayerState* BotPlayerState = BotController ? BotController->GetPlayerState<ABlasterPlayerState>() : nullptr;
+	if (BGameState == nullptr || BotPlayerState == nullptr || BotPlayerState->GetTeam() != ETeam::ET_NoTeam)
+	{
+		return;
+	}
+
+	if (BGameState->BlueTeam.Num() >= BGameState->RedTeam.Num())
+	{
+		BotPlayerState->SetTeam(ETeam::ET_RedTeam);
+		BGameState->RedTeam.AddUnique(BotPlayerState);
+	}
+	else
+	{
+		BotPlayerState->SetTeam(ETeam::ET_BlueTeam);
+		BGameState->BlueTeam.AddUnique(BotPlayerState);
+	}
+}
+
+void ATeamsGameMode::OnBotRemoved(ABlasterAIController* BotController)
+{
+	Super::OnBotRemoved(BotController);
+
+	ABlasterGameState* BGameState = GetGameState<ABlasterGameState>();
+	ABlasterPlayerState* BotPlayerState = BotController ? BotController->GetPlayerState<ABlasterPlayerState>() : nullptr;
+	if (BGameState == nullptr || BotPlayerState == nullptr)
+	{
+		return;
+	}
+
+	BGameState->RedTeam.Remove(BotPlayerState);
+	BGameState->BlueTeam.Remove(BotPlayerState);
 }
 
 void ATeamsGameMode::PostLogin(APlayerController* NewPlayer)
