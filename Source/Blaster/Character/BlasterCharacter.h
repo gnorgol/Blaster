@@ -58,7 +58,7 @@ public:
 	void PlayReloadMontage();
 	void PlayThrowGrenadeMontage();
 	bool CanPlayThrowGrenadeMontage() const;
-	void PlaySwapMontage();
+	bool PlaySwapMontage();
 
 	UPROPERTY(Replicated)
 	bool bDisableGameplayInput = false;
@@ -115,7 +115,7 @@ public:
 	UPROPERTY()
 		TMap<FName, UBoxComponent*> HitCollisionBoxes;
 
-	bool bFinishedSwapping = false;
+	bool bFinishedSwapping = true;
 
 	UFUNCTION(Server, Reliable)
 		void ServerLeaveGame();
@@ -301,6 +301,8 @@ private:
 		UAnimMontage* ThrowGrenadeMontage;
 	UPROPERTY(EditAnywhere, Category = Combat)
 		UAnimMontage* SwapMontage;
+	void OnSwapMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+	void OnReloadMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 
 	UPROPERTY(EditAnywhere, Category = Camera)
 		float CameraThreshold = 200.0f;

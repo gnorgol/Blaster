@@ -31,6 +31,7 @@ enum class EFireType : uint8
 class USphereComponent;
 class UWidgetComponent;
 class UAnimationAsset;
+class UAnimMontage;
 class UTexture2D;
 class ABlasterCharacter;
 class ABlasterPlayerController;
@@ -56,6 +57,7 @@ public:
 	FORCEINLINE float GetZoomInterpSpeed() const { return ZoomInterpSpeed; }
 	FORCEINLINE float GetUnZoomedInterpSpeed() const { return UnZoomedInterpSpeed; }
 	FORCEINLINE EWeaponType GetWeaponType() const { return WeaponType; }
+	FORCEINLINE UAnimMontage* GetCharacterFireMontage() const { return CharacterFireMontage; }
 	FORCEINLINE EWeaponState GetWeaponState() const { return WeaponState; }
 	FORCEINLINE int32 GetCurrentAmmo() const { return Ammo; }
 	FORCEINLINE int32 GetMagCapacity() const { return MagCapacity; }
@@ -150,6 +152,9 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "Weapon Properties")
 	UAnimationAsset* FireAnimation;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon Properties", meta = (ToolTip = "Optional character fire montage on FireRecoilSlot. When unset, use the character's default aim and hip fire sections."))
+	TObjectPtr<UAnimMontage> CharacterFireMontage;
 
 	UPROPERTY(EditAnywhere, Category = "Weapon Properties")
 	TSubclassOf<class ABulletShells> BulletShellsClass;

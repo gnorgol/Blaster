@@ -196,11 +196,11 @@ void UCombatComponent::StartFireTimer()
 }
 void UCombatComponent::FireTimerFinished()
 {
+	bCanFire = true;
 	if (EquippedWeapon == nullptr)
 	{
 		return ;
 	}
-	bCanFire = true;
 	if (bFireButtonPressed && EquippedWeapon->bAutomaticFire)
 	{
 		Fire();
@@ -373,7 +373,7 @@ void UCombatComponent::FireProjectileWeapon()
 
 			LocalFire(HitTarget);
 				
-		ServerFire(HitTarget, EquippedWeapon->FireDelay);
+		ServerFire(EquippedWeapon, HitTarget, EquippedWeapon->FireDelay);
 	}
 }
 
@@ -385,7 +385,7 @@ void UCombatComponent::FireHitscanWeapon()
 
 			LocalFire(HitTarget);
 		
-		ServerFire(HitTarget, EquippedWeapon->FireDelay);
+		ServerFire(EquippedWeapon, HitTarget, EquippedWeapon->FireDelay);
 	}
 }
 
@@ -398,7 +398,7 @@ void UCombatComponent::FireShotgunWeapon()
 		Shotgun->ShotgunTraceEndWithScatter(HitTarget, HitTargets);
 		if (!Character->HasAuthority()) LocalShotgunFire(HitTargets);
 		
-		ServerShotgunFire(HitTargets, EquippedWeapon->FireDelay);
+		ServerShotgunFire(EquippedWeapon, HitTargets, EquippedWeapon->FireDelay);
 	}
 }
 
@@ -555,32 +555,30 @@ void UCombatComponent::LocalShotgunFire(const TArray<FVector_NetQuantize>& Trace
 	}
 }
 
-void UCombatComponent::ServerFire_Implementation(const FVector_NetQuantize& TraceHitTraget,float FireDelay)
+void UCombatComponent::ServerFire_Implementation(AWeapon* FiredWeapon, const FVector_NetQuantize& TraceHitTarget, float FireDelay)
 {
-	MulticastFire(TraceHitTraget);
-}
-bool UCombatComponent::ServerFire_Validate(const FVector_NetQuantize& TraceHitTraget, float FireDelay)
-{
-	if (EquippedWeapon)
+	if (FiredWeapon && FiredWeapon == EquippedWeapon && CombatState == ECombatState::ECS_Unoccupied)
 	{
-		bool bNearltEqual = FMath::IsNearlyEqual(EquippedWeapon->FireDelay, FireDelay, 0.001f);
-		return bNearltEqual;
+		MulticastFire(TraceHitTarget);
 	}
-	return true;
+}
+bool UCombatComponent::ServerFire_Validate(AWeapon* FiredWeapon, const FVector_NetQuantize& TraceHitTarget, float FireDelay)
+{
+	// A shot can arrive after a swap; only validate its delay against the weapon that fired it.
+	return !FiredWeapon || FiredWeapon != EquippedWeapon || FMath::IsNearlyEqual(FiredWeapon->FireDelay, FireDelay, 0.001f);
 }
 
-void UCombatComponent::ServerShotgunFire_Implementation(const TArray<FVector_NetQuantize>& TraceHitTraget, float FireDelay)
+void UCombatComponent::ServerShotgunFire_Implementation(AWeapon* FiredWeapon, const TArray<FVector_NetQuantize>& TraceHitTargets, float FireDelay)
 {
-	MulticastShotgunFire(TraceHitTraget);
-}
-bool UCombatComponent::ServerShotgunFire_Validate(const TArray<FVector_NetQuantize>& TraceHitTraget, float FireDelay)
-{
-	if (EquippedWeapon)
+	if (FiredWeapon && FiredWeapon == EquippedWeapon &&
+		(CombatState == ECombatState::ECS_Unoccupied || CombatState == ECombatState::ECS_Reloading))
 	{
-		bool bNearltEqual = FMath::IsNearlyEqual(EquippedWeapon->FireDelay, FireDelay, 0.001f);
-		return bNearltEqual;
+		MulticastShotgunFire(TraceHitTargets);
 	}
-	return true;
+}
+bool UCombatComponent::ServerShotgunFire_Validate(AWeapon* FiredWeapon, const TArray<FVector_NetQuantize>& TraceHitTargets, float FireDelay)
+{
+	return !FiredWeapon || FiredWeapon != EquippedWeapon || FMath::IsNearlyEqual(FiredWeapon->FireDelay, FireDelay, 0.001f);
 }
 
 void UCombatComponent::MulticastShotgunFire_Implementation(const TArray<FVector_NetQuantize>& TraceHitTraget)
@@ -637,7 +635,10 @@ void UCombatComponent::SwapWeapon()
 	bSwapAttached = false;
 	CombatState = ECombatState::ECS_SwappingWeapon;
 	Character->bFinishedSwapping = false;
-	Character->PlaySwapMontage();
+	if (!Character->PlaySwapMontage())
+	{
+		CompleteSwap(false);
+	}
 }
 void UCombatComponent::EquipPrimaryWeapon(AWeapon* WeaponToEquip)
 {
@@ -691,7 +692,7 @@ void UCombatComponent::OnRep_Sprinting()
 }
 void UCombatComponent::ReloadEmptyWeapon()
 {
-	if (EquippedWeapon->IsEmpty() && EquippedWeapon)
+	if (EquippedWeapon && EquippedWeapon->IsEmpty())
 	{
 		Reload();
 	}
@@ -822,12 +823,16 @@ void UCombatComponent::ReloadForAI()
 
 void UCombatComponent::FinishReloading()
 {
-	if (!Character || Character->IsDead() || (Character->HasAuthority() && CombatState != ECombatState::ECS_Reloading))
+	if (!Character || Character->IsDead())
+	{
+		return;
+	}
+	bLocallyReloading = false;
+	if (Character->HasAuthority() && CombatState != ECombatState::ECS_Reloading)
 	{
 		return;
 	}
 	Character->GetWorldTimerManager().ClearTimer(AIReloadTimerHandle);
-	bLocallyReloading = false;
 	if (Character->HasAuthority())
 	{
 		CombatState = ECombatState::ECS_Unoccupied;
@@ -838,6 +843,24 @@ void UCombatComponent::FinishReloading()
 		Fire();
 	}
 	
+}
+
+void UCombatComponent::CancelReload()
+{
+	if (!Character || Character->IsDead())
+	{
+		return;
+	}
+	bLocallyReloading = false;
+	if (Character->HasAuthority() && CombatState == ECombatState::ECS_Reloading)
+	{
+		Character->GetWorldTimerManager().ClearTimer(AIReloadTimerHandle);
+		CombatState = ECombatState::ECS_Unoccupied;
+		if (bFireButtonPressed && Character->IsLocallyControlled())
+		{
+			Fire();
+		}
+	}
 }
 
 void UCombatComponent::HandleReload()
@@ -864,11 +887,10 @@ int32 UCombatComponent::AmountNeededToReload()
 }
 void UCombatComponent::ServerReload_Implementation()
 {
-	if (Character == nullptr || EquippedWeapon == nullptr)
+	if (Character == nullptr || EquippedWeapon == nullptr || CombatState != ECombatState::ECS_Unoccupied)
 	{
 		return;
 	}
-
 
 	CombatState = ECombatState::ECS_Reloading;
 	if (!Character->IsLocallyControlled())
@@ -880,6 +902,10 @@ void UCombatComponent::ServerReload_Implementation()
 
 void UCombatComponent::OnRep_CombatState()
 {
+	if (Character)
+	{
+		Character->bFinishedSwapping = CombatState != ECombatState::ECS_SwappingWeapon;
+	}
 	switch (CombatState)
 	{
 	case ECombatState::ECS_Unoccupied:
@@ -904,7 +930,9 @@ void UCombatComponent::OnRep_CombatState()
 		}
 		break;
 	case ECombatState::ECS_SwappingWeapon:
-		if (Character && !Character->IsLocallyControlled())
+		// The server refused any reload predicted before this swap.
+		bLocallyReloading = false;
+		if (Character)
 		{
 			Character->PlaySwapMontage();
 		}
@@ -1075,15 +1103,29 @@ void UCombatComponent::ThrowGrenadeFinished()
 
 void UCombatComponent::FinishSwap()
 {
-	if (!Character || Character->IsDead())
+	CompleteSwap(false);
+}
+
+void UCombatComponent::CompleteSwap(bool bInterrupted)
+{
+	if (!Character || !Character->HasAuthority() || Character->IsDead() || CombatState != ECombatState::ECS_SwappingWeapon)
 	{
 		return;
 	}
-	if (Character->HasAuthority() && CombatState == ECombatState::ECS_SwappingWeapon)
+	if (!bInterrupted && !bSwapAttached)
 	{
-		CombatState = ECombatState::ECS_Unoccupied;
+		FinishSwapAttachWeapon();
 	}
+	CombatState = ECombatState::ECS_Unoccupied;
 	Character->bFinishedSwapping = true;
+	if (bSwapAttached)
+	{
+		ReloadEmptyWeapon();
+	}
+	if (Character->IsLocallyControlled() && bFireButtonPressed)
+	{
+		Fire();
+	}
 }
 
 void UCombatComponent::FinishSwapAttachWeapon()

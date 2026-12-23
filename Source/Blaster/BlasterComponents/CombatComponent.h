@@ -36,6 +36,7 @@ public:
 	void ReloadForAI();
 	UFUNCTION(BlueprintCallable)
 	void FinishReloading();
+	void CancelReload();
 	void FireButtonPressed(bool bPressed);
 
 	UFUNCTION(BlueprintCallable)
@@ -82,13 +83,13 @@ UFUNCTION(NetMulticast, Reliable)
 		void OnRep_SecondaryWeapon();
 
 	UFUNCTION(Server, Reliable, WithValidation)
-	void ServerFire(const FVector_NetQuantize& TraceHitTraget,float FireDelay);
+	void ServerFire(AWeapon* FiredWeapon, const FVector_NetQuantize& TraceHitTarget, float FireDelay);
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastFire(const FVector_NetQuantize& TraceHitTraget);
 
 	UFUNCTION(Server, Reliable, WithValidation)
-		void ServerShotgunFire(const TArray<FVector_NetQuantize>& TraceHitTraget,float FireDelay);
+		void ServerShotgunFire(AWeapon* FiredWeapon, const TArray<FVector_NetQuantize>& TraceHitTargets, float FireDelay);
 
 	UFUNCTION(NetMulticast, Reliable)
 		void MulticastShotgunFire(const TArray<FVector_NetQuantize>& TraceHitTraget);
@@ -125,6 +126,7 @@ UFUNCTION(NetMulticast, Reliable)
 	void EquipSecondaryWeapon(AWeapon* WeaponToEquip);
 
 private:
+	void CompleteSwap(bool bInterrupted);
 	bool bSwapAttached = false;
 	bool bGrenadeLaunched = true;
 	FVector AIGrenadeTarget = FVector::ZeroVector;

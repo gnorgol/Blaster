@@ -946,14 +946,20 @@ void ABlasterCharacter::PlayFireMontage(bool bAiming)
 		return;
 	}
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if (AnimInstance && FireWeaponMontage)
+	if (AnimInstance == nullptr)
 	{
-		AnimInstance->Montage_Play(FireWeaponMontage);
-		FName SectionName = bAiming ? TEXT("RifleAim") : TEXT("RifleHip");
-		AnimInstance->Montage_JumpToSection(SectionName);
+		return;
 	}
 
-
+	if (UAnimMontage* CharacterFireMontage = CombatComponent->EquippedWeapon->GetCharacterFireMontage())
+	{
+		AnimInstance->Montage_Play(CharacterFireMontage);
+	}
+	else if (FireWeaponMontage && AnimInstance->Montage_Play(FireWeaponMontage) > 0.f)
+	{
+		const FName SectionName = bAiming ? TEXT("RifleAim") : TEXT("RifleHip");
+		AnimInstance->Montage_JumpToSection(SectionName, FireWeaponMontage);
+	}
 }
 void ABlasterCharacter::OnRep_ReplicatedMovement()
 {
@@ -1037,6 +1043,18 @@ void ABlasterCharacter::PlayReloadMontage()
 				break;
 		}
 		AnimInstance->Montage_JumpToSection(SectionName);
+
+		FOnMontageEnded EndDelegate;
+		EndDelegate.BindUObject(this, &ABlasterCharacter::OnReloadMontageEnded);
+		AnimInstance->Montage_SetEndDelegate(EndDelegate, ReloadMontage);
+	}
+}
+void ABlasterCharacter::OnReloadMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	const UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (bInterrupted && CombatComponent && (!AnimInstance || !AnimInstance->Montage_IsActive(Montage)))
+	{
+		CombatComponent->CancelReload();
 	}
 }
 bool ABlasterCharacter::CanPlayThrowGrenadeMontage() const
@@ -1056,16 +1074,30 @@ void ABlasterCharacter::PlayThrowGrenadeMontage()
 		AnimInstance->Montage_Play(ThrowGrenadeMontage);
 	}
 }
-void ABlasterCharacter::PlaySwapMontage()
+bool ABlasterCharacter::PlaySwapMontage()
 {
-	if (CombatComponent == nullptr || CombatComponent->EquippedWeapon == nullptr)
-	{
-		return;
-	}
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if (AnimInstance && SwapMontage)
+	if (!AnimInstance || !SwapMontage || AnimInstance->Montage_Play(SwapMontage) <= 0.f)
 	{
-		AnimInstance->Montage_Play(SwapMontage);
+		UE_LOG(LogTemp, Warning, TEXT("%s could not play the weapon swap montage"), *GetName());
+		return false;
+	}
+
+	if (HasAuthority())
+	{
+		FOnMontageEnded EndDelegate;
+		EndDelegate.BindUObject(this, &ABlasterCharacter::OnSwapMontageEnded);
+		AnimInstance->Montage_SetEndDelegate(EndDelegate, SwapMontage);
+	}
+	return true;
+}
+
+void ABlasterCharacter::OnSwapMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	const UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (CombatComponent && (!AnimInstance || !AnimInstance->Montage_IsActive(Montage)))
+	{
+		CombatComponent->CompleteSwap(bInterrupted);
 	}
 }
 void ABlasterCharacter::ReceiveDamage(AActor* DamageActor, float DamageAmount, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)
@@ -1186,24 +1218,9 @@ void ABlasterCharacter::SwitchWeapon(const FInputActionValue& Value)
 	{
 		return;
 	}
-	if (CombatComponent)
+	if (CombatComponent && CombatComponent->CombatState == ECombatState::ECS_Unoccupied)
 	{
-		if (CombatComponent->CombatState == ECombatState::ECS_Unoccupied)
-		{
-			ServerSwitchWeaponButtonPressed();
-		}
-		
-		bool bSwap = CombatComponent->ShouldSwapWeapon() && 
-			!HasAuthority() && 
-			CombatComponent->CombatState == ECombatState::ECS_Unoccupied && 
-			OverlappingWeapon == nullptr;
-		if (bSwap)
-		{
-			PlaySwapMontage();
-			CombatComponent->CombatState = ECombatState::ECS_SwappingWeapon;
-			bFinishedSwapping = false;
-
-		}
+		ServerSwitchWeaponButtonPressed();
 	}
 }
 void ABlasterCharacter::CrouchPressed(const FInputActionValue& Value)
@@ -1386,7 +1403,7 @@ void ABlasterCharacter::ThrowGrenadePressed(const FInputActionValue& Value)
 
 void ABlasterCharacter::ServerSwitchWeaponButtonPressed_Implementation()
 {
-	if (CombatComponent->ShouldSwapWeapon())
+	if (CombatComponent && !bDisableGameplayInput)
 	{
 		CombatComponent->SwapWeapon();
 	}
