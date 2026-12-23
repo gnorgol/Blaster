@@ -61,7 +61,8 @@ public:
 	void RemoveCrosshair();
 	void SetAimingForAI(bool bIsAiming);
 	bool TryThrowGrenadeForAI(const FVector& Target);
-	void SetHitTargetForAI(const FVector& InHitTarget) { HitTarget = InHitTarget; }
+	void SetHitTargetForAI(const FVector& InHitTarget);
+	const FVector& GetAIAimTarget() const { return AIAimTarget; }
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
@@ -175,6 +176,9 @@ private:
 	float CrosshairShootingFactor;
 
 	FVector HitTarget;
+
+	UPROPERTY(Replicated)
+	FVector_NetQuantize AIAimTarget = FVector::ZeroVector;
 
 	FHUDPackage HUDPackage;
 

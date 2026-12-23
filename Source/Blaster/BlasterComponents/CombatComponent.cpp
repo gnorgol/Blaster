@@ -217,7 +217,15 @@ void UCombatComponent::SetAimingForAI(bool bIsAiming)
 	}
 
 	bAiming = bIsAiming;
-	Character->GetCharacterMovement()->MaxWalkSpeed = bAiming ? (BaseWalkSpeed + AimingWalkSpeed) * 0.5f : BaseWalkSpeed;
+	// Match the bot's travel and aiming speeds to the jog and aim-walk cycles.
+	Character->GetCharacterMovement()->MaxWalkSpeed = bAiming ? FMath::Min(AimingWalkSpeed, 260.f) : FMath::Min(BaseWalkSpeed, 420.f);
+}
+
+void UCombatComponent::SetHitTargetForAI(const FVector& InHitTarget)
+{
+	HitTarget = InHitTarget;
+	// Keep the visual aim stable when the firing path applies weapon scatter to HitTarget.
+	AIAimTarget = InHitTarget;
 }
 
 void UCombatComponent::SetAiming(bool bIsAiming)
@@ -599,6 +607,7 @@ void UCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(UCombatComponent, EquippedWeapon);
 	DOREPLIFETIME(UCombatComponent, SecondaryWeapon);
 	DOREPLIFETIME(UCombatComponent, bAiming);
+	DOREPLIFETIME(UCombatComponent, AIAimTarget);
 	DOREPLIFETIME_CONDITION(UCombatComponent, CarriedAmmo, COND_OwnerOnly);
 	DOREPLIFETIME(UCombatComponent, CombatState);
 	DOREPLIFETIME(UCombatComponent, GrenadeAmount);

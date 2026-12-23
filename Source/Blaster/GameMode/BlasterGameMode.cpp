@@ -50,7 +50,6 @@ void ABlasterGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 	LevelStartingTime = GetWorld()->GetTimeSeconds();
-	ScheduleBotReconciliation();
 }
 
 void ABlasterGameMode::PostLogin(APlayerController* NewPlayer)
@@ -67,7 +66,7 @@ void ABlasterGameMode::Logout(AController* Exiting)
 
 void ABlasterGameMode::ScheduleBotReconciliation()
 {
-	if (GetWorld() == nullptr)
+	if (GetWorld() == nullptr || GetMatchState() != MatchState::InProgress)
 	{
 		return;
 	}
@@ -83,7 +82,7 @@ void ABlasterGameMode::ScheduleBotReconciliation()
 
 void ABlasterGameMode::ReconcileBots()
 {
-	if (!HasAuthority())
+	if (!HasAuthority() || GetMatchState() != MatchState::InProgress)
 	{
 		return;
 	}
@@ -191,9 +190,16 @@ void ABlasterGameMode::OnMatchStateSet()
 		{
 			PlayerController->OnMatchStateSet(MatchState, bTeamMatch);
 		}
-
 	}
 
+	if (GetMatchState() == MatchState::InProgress)
+	{
+		ScheduleBotReconciliation();
+	}
+	else
+	{
+		GetWorldTimerManager().ClearTimer(BotReconciliationTimer);
+	}
 }
 void ABlasterGameMode::SetMatchStatest(FName NewState)
 {

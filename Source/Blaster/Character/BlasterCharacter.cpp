@@ -741,7 +741,10 @@ void ABlasterCharacter::RotateInPlace(float DeltaTime)
 	}
 	if (GetController() && GetController()->IsA<AAIController>())
 	{
-		AimOffset(DeltaTime);
+		bRotateRootBone = false;
+		Ao_Yaw = 0.f;
+		TurningInPlace = ETurningInPlace::ETIP_NotTurning;
+		CalculateAO_Pitch();
 		return;
 	}
 

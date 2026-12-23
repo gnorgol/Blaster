@@ -4,7 +4,9 @@
 #include "BlastAnimInstance.h"
 #include "BlasterCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerState.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Blaster/BlasterComponents/CombatComponent.h"
 #include "Blaster/Weapon/Weapon.h"
 #include "Blaster/BlasterTypes/CombatState.h"
 
@@ -40,6 +42,8 @@ void UBlastAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	TurningInPlaceState = BlasterCharacter->GetTurningInPlace();
 	bRotateRootBone = BlasterCharacter->ShouldRotateRootBone();
 	bIsDead = BlasterCharacter->IsDead();
+	bLocallyControlled = BlasterCharacter->IsLocallyControlled();
+	const bool bUsesPlayerAim = bLocallyControlled && BlasterCharacter->IsPlayerControlled();
 
 	// Offset Yaw for Strafing
 	FRotator AimRotation = BlasterCharacter->GetBaseAimRotation();
@@ -58,21 +62,41 @@ void UBlastAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	AO_Yaw = BlasterCharacter->GetAO_Yaw();
 	AO_Pitch = BlasterCharacter->GetAO_Pitch();
 
+	const bool bCanUseAimPose = BlasterCharacter->GetCombatState() == ECombatState::ECS_Unoccupied &&
+		!BlasterCharacter->GetDisableGameplayInput();
+	const APlayerState* PlayerState = BlasterCharacter->GetPlayerState();
+	bTransformRightHand = false;
 	if (bWeaponEquipped && EquippedWeapon && EquippedWeapon->GetWeaponMesh() && BlasterCharacter->GetMesh())
 	{
-		LeftHandTransform = EquippedWeapon->GetWeaponMesh()->GetSocketTransform(FName("LeftHandSocket"), ERelativeTransformSpace::RTS_World);
+		const USkeletalMeshComponent* WeaponMesh = EquippedWeapon->GetWeaponMesh();
+		static const FName RightHandBone(TEXT("hand_r"));
+		static const FName MuzzleSocket(TEXT("MuzzleFlash"));
+		LeftHandTransform = WeaponMesh->GetSocketTransform(FName("LeftHandSocket"), ERelativeTransformSpace::RTS_World);
 		FVector OutPosition;
 		FRotator OutRotation;
-		BlasterCharacter->GetMesh()->TransformToBoneSpace(FName("hand_r"), LeftHandTransform.GetLocation(), FRotator::ZeroRotator, OutPosition, OutRotation);
+		BlasterCharacter->GetMesh()->TransformToBoneSpace(RightHandBone, LeftHandTransform.GetLocation(), FRotator::ZeroRotator, OutPosition, OutRotation);
 		LeftHandTransform.SetLocation(OutPosition);
 		LeftHandTransform.SetRotation(FQuat(OutRotation));
 
-		if (BlasterCharacter->IsLocallyControlled())
+		if (bUsesPlayerAim)
 		{
-			bLocallyControlled = true;
-			FTransform RightHandTransform = EquippedWeapon->GetWeaponMesh()->GetSocketTransform(FName("hand_r"), ERelativeTransformSpace::RTS_World);
+			FTransform RightHandTransform = WeaponMesh->GetSocketTransform(RightHandBone, ERelativeTransformSpace::RTS_World);
 			FRotator LookAtRotation = UKismetMathLibrary::FindLookAtRotation(RightHandTransform.GetLocation(), RightHandTransform.GetLocation() + (RightHandTransform.GetLocation() - BlasterCharacter->GetHitTarget()));
 			RightHandRotation = FMath::RInterpTo(RightHandRotation, LookAtRotation, DeltaTime, 30.f);
+			bTransformRightHand = bCanUseAimPose;
+		}
+		else if (bCanUseAimPose && bIsAiming && PlayerState && PlayerState->IsABot() && WeaponMesh->DoesSocketExist(MuzzleSocket))
+		{
+			const FTransform Muzzle = WeaponMesh->GetSocketTransform(MuzzleSocket);
+			const FVector AimTarget = BlasterCharacter->GetCombatComponent()->GetAIAimTarget();
+			const FVector AimDirection = (AimTarget - Muzzle.GetLocation()).GetSafeNormal();
+			if (!AimDirection.IsNearlyZero())
+			{
+				const FQuat Hand = BlasterCharacter->GetMesh()->GetSocketTransform(RightHandBone).GetRotation();
+				const FQuat Correction = FQuat::FindBetweenNormals(Muzzle.GetUnitAxis(EAxis::X), AimDirection);
+				RightHandRotation = FMath::QInterpTo(Hand, Correction * Hand, DeltaTime, 30.f).Rotator();
+				bTransformRightHand = true;
+			}
 		}
 	}
 
@@ -89,7 +113,6 @@ void UBlastAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	}
 
 
-	bUseAimOffsets = BlasterCharacter->GetCombatState() == ECombatState::ECS_Unoccupied && !BlasterCharacter->GetDisableGameplayInput();
-	bTransformRightHand = BlasterCharacter->GetCombatState() == ECombatState::ECS_Unoccupied && !BlasterCharacter->GetDisableGameplayInput();
+	bUseAimOffsets = bCanUseAimPose;
 
 }

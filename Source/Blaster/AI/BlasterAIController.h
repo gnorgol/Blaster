@@ -74,7 +74,7 @@ private:
 	bool HasNavMesh() const;
 	bool CanWalkDirectly(const FVector& Point) const;
 	bool MoveToPoint(const FVector& Point, float AcceptanceRadius);
-	void UpdateCombat(float DeltaSeconds);
+	void UpdateCombat(float DeltaSeconds, bool bVisible);
 	bool TryThrowGrenade(float TargetDistance);
 	void UpdateCombatMovement();
 	void UpdatePatrol();
@@ -100,6 +100,8 @@ private:
 	float TimeUntilTargetRefresh = 0.f;
 	float TimeUntilAimRefresh = 0.f;
 	float TimeUntilMoveUpdate = 0.f;
+	float TimeUntilStrafeChange = 0.f;
+	float StrafeSide = 1.f;
 	float TimeUntilNextShot = 0.f;
 	float TimeUntilGrenade = 0.f;
 	float SniperAimTime = 0.f;

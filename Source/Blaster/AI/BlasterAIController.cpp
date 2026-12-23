@@ -19,6 +19,9 @@
 
 namespace
 {
+	constexpr float MinGrenadeDistance = 1150.f;
+	constexpr float MaxGrenadeDistance = 2100.f;
+
 	struct FWeaponDistances
 	{
 		float Preferred;
@@ -76,6 +79,7 @@ void ABlasterAIController::OnPossess(APawn* InPawn)
 	TimeUntilTargetRefresh = 0.f;
 	TimeUntilAimRefresh = 0.f;
 	TimeUntilMoveUpdate = 0.f;
+	TimeUntilStrafeChange = 0.f;
 	TimeUntilNextShot = 0.f;
 	TimeUntilGrenade = FMath::FRandRange(8.f, 14.f);
 	SniperAimTime = 0.f;
@@ -114,11 +118,20 @@ void ABlasterAIController::UpdateControlRotation(float DeltaTime, bool bUpdatePa
 {
 	const FRotator Previous = GetControlRotation();
 	Super::UpdateControlRotation(DeltaTime, false);
-	if (bUpdatePawn && GetPawn())
+	if (APawn* ControlledPawn = GetPawn())
 	{
-		const FRotator Facing = FMath::RInterpTo(Previous, GetControlRotation(), DeltaTime, 12.f);
+		FRotator Desired = GetControlRotation();
+		const FVector Velocity = ControlledPawn->GetVelocity();
+		if (!GetFocusActor() && Velocity.SizeSquared2D() > FMath::Square(60.f))
+		{
+			Desired = Velocity.GetSafeNormal2D().Rotation();
+		}
+		const FRotator Facing = FMath::RInterpTo(Previous, Desired, DeltaTime, 12.f);
 		SetControlRotation(Facing);
-		GetPawn()->FaceRotation(Facing, DeltaTime);
+		if (bUpdatePawn)
+		{
+			ControlledPawn->FaceRotation(Facing, DeltaTime);
+		}
 	}
 }
 
@@ -141,6 +154,7 @@ void ABlasterAIController::Tick(float DeltaSeconds)
 	}
 
 	TimeUntilMoveUpdate -= DeltaSeconds;
+	TimeUntilStrafeChange -= DeltaSeconds;
 	TimeUntilTargetRefresh -= DeltaSeconds;
 	if (TimeUntilTargetRefresh <= 0.f || (CurrentTarget && !IsValidEnemy(CurrentTarget)))
 	{
@@ -148,7 +162,8 @@ void ABlasterAIController::Tick(float DeltaSeconds)
 		TimeUntilTargetRefresh = FMath::Max(Settings.TargetRefreshInterval, 0.1f);
 	}
 
-	UpdateCombat(DeltaSeconds);
+	const bool bVisible = IsValidEnemy(CurrentTarget) && LineOfSightTo(CurrentTarget);
+	UpdateCombat(DeltaSeconds, bVisible);
 
 	TimeUntilObjectiveRefresh -= DeltaSeconds;
 	if (TimeUntilObjectiveRefresh <= 0.f && !CurrentObjective.IsValid() && !bSettlingForSniperShot)
@@ -162,7 +177,7 @@ void ABlasterAIController::Tick(float DeltaSeconds)
 		return;
 	}
 
-	if (CurrentTarget && GetFocusActor() == CurrentTarget)
+	if (bVisible)
 	{
 		UpdateCombatMovement();
 	}
@@ -207,31 +222,27 @@ void ABlasterAIController::RefreshTarget()
 		TimeUntilAimRefresh = 0.f;
 		SniperAimTime = 0.f;
 		TimeUntilMoveUpdate = 0.f;
+		TimeUntilStrafeChange = 0.f;
 	}
 }
 
-void ABlasterAIController::UpdateCombat(float DeltaSeconds)
+void ABlasterAIController::UpdateCombat(float DeltaSeconds, bool bVisible)
 {
 	UCombatComponent* Combat = BotCharacter->GetCombatComponent();
 	AWeapon* EquippedWeapon = BotCharacter->GetEquippedWeapon();
 	TimeUntilNextShot -= DeltaSeconds;
 	TimeUntilGrenade -= DeltaSeconds;
 	bSettlingForSniperShot = false;
-	const bool bVisible = CurrentTarget && LineOfSightTo(CurrentTarget);
 	if (bVisible)
 	{
 		LastSeenLocation = CurrentTarget->GetActorLocation();
-		SetFocus(CurrentTarget, EAIFocusPriority::Gameplay);
 		TimeSinceTargetAcquired += DeltaSeconds;
 		TimeUntilAimRefresh -= DeltaSeconds;
-	}
-	else
-	{
-		ClearFocus(EAIFocusPriority::Gameplay);
 	}
 
 	if (!Combat || !EquippedWeapon)
 	{
+		ClearFocus(EAIFocusPriority::Gameplay);
 		SniperAimTime = 0.f;
 		SetFiring(false);
 		return;
@@ -242,6 +253,20 @@ void ABlasterAIController::UpdateCombat(float DeltaSeconds)
 	const bool bExplosive = WeaponType == EWeaponType::EWT_RocketLauncher || WeaponType == EWeaponType::EWT_GrenadeLauncher;
 	const float Distance = bVisible ? BotCharacter->GetDistanceTo(CurrentTarget) : MAX_flt;
 	const float MinimumDistance = bSniper ? 1000.f : (bExplosive ? 950.f : 0.f);
+	const bool bInWeaponRange = Distance >= MinimumDistance && Distance <= GetWeaponDistances(EquippedWeapon, Settings).Maximum;
+	const bool bInGrenadeRange = TimeUntilGrenade <= 0.f && Combat->GetGrenades() > 0 &&
+		Distance >= MinGrenadeDistance && Distance <= MaxGrenadeDistance;
+	const bool bTrackTarget = bVisible && ((!CurrentObjective.IsValid() && (bInWeaponRange || bInGrenadeRange)) ||
+		BotCharacter->GetCombatState() == ECombatState::ECS_ThrowingGrenade);
+	if (bTrackTarget)
+	{
+		SetFocus(CurrentTarget, EAIFocusPriority::Gameplay);
+	}
+	else
+	{
+		ClearFocus(EAIFocusPriority::Gameplay);
+	}
+
 	AWeapon* Backup = Combat->GetSecondaryWeapon();
 	const bool bSwap = IsValid(Backup) && !Backup->IsEmpty() &&
 		((EquippedWeapon->IsEmpty() && Combat->GetCarriedAmmo() == 0) ||
@@ -269,7 +294,7 @@ void ABlasterAIController::UpdateCombat(float DeltaSeconds)
 		return;
 	}
 
-	const bool bFacingTarget = bVisible && BotCharacter->GetHorizontalDotProductTo(CurrentTarget) > 0.9f;
+	const bool bFacingTarget = bTrackTarget && BotCharacter->GetHorizontalDotProductTo(CurrentTarget) > 0.9f;
 	if (bFacingTarget && TryThrowGrenade(Distance))
 	{
 		Combat->SetAimingForAI(false);
@@ -277,7 +302,17 @@ void ABlasterAIController::UpdateCombat(float DeltaSeconds)
 		return;
 	}
 
-	const bool bCanAttack = bFacingTarget && Distance >= MinimumDistance && Distance <= GetWeaponDistances(EquippedWeapon, Settings).Maximum;
+	const bool bCanAttack = bFacingTarget && bInWeaponRange;
+	if (bCanAttack)
+	{
+		if (TimeUntilAimRefresh <= 0.f)
+		{
+			const FVector TargetCenter = CurrentTarget->GetActorLocation() + FVector(0.f, 0.f, CurrentTarget->BaseEyeHeight * 0.75f);
+			CurrentAimPoint = TargetCenter + FMath::VRand() * FMath::FRandRange(0.f, Settings.AimErrorRadius);
+			TimeUntilAimRefresh = FMath::Max(Settings.AimRefreshInterval, 0.03f);
+		}
+		Combat->SetHitTargetForAI(CurrentAimPoint);
+	}
 	Combat->SetAimingForAI(bCanAttack);
 	if (!bCanAttack || TimeSinceTargetAcquired < Settings.ReactionTime)
 	{
@@ -306,14 +341,6 @@ void ABlasterAIController::UpdateCombat(float DeltaSeconds)
 		}
 	}
 
-	if (TimeUntilAimRefresh <= 0.f)
-	{
-		const FVector TargetCenter = CurrentTarget->GetActorLocation() + FVector(0.f, 0.f, CurrentTarget->BaseEyeHeight * 0.75f);
-		CurrentAimPoint = TargetCenter + FMath::VRand() * FMath::FRandRange(0.f, Settings.AimErrorRadius);
-		TimeUntilAimRefresh = FMath::Max(Settings.AimRefreshInterval, 0.03f);
-	}
-
-	Combat->SetHitTargetForAI(CurrentAimPoint);
 	if (EquippedWeapon->bAutomaticFire && !bSniper)
 	{
 		SetFiring(true);
@@ -336,7 +363,7 @@ bool ABlasterAIController::TryThrowGrenade(float TargetDistance)
 {
 	UCombatComponent* Combat = BotCharacter->GetCombatComponent();
 	if (TimeUntilGrenade > 0.f || Combat->GetGrenades() <= 0 || CurrentObjective.IsValid() ||
-		TimeSinceTargetAcquired < 1.f || TargetDistance < 1150.f || TargetDistance > 2100.f)
+		TimeSinceTargetAcquired < 1.f || TargetDistance < MinGrenadeDistance || TargetDistance > MaxGrenadeDistance)
 	{
 		return false;
 	}
@@ -563,22 +590,31 @@ bool ABlasterAIController::MoveToPoint(const FVector& Point, float AcceptanceRad
 void ABlasterAIController::UpdateCombatMovement()
 {
 	const FVector Start = BotCharacter->GetNavAgentLocation();
-	const FVector ToTarget = CurrentTarget->GetNavAgentLocation() - Start;
-	const FVector Forward = ToTarget.GetSafeNormal2D();
-	const FVector Side = FVector::CrossProduct(FVector::UpVector, Forward);
+	const FVector Target = CurrentTarget->GetNavAgentLocation();
+	const FVector Offset = Start - Target;
+	const float Distance = Offset.Size2D();
+	const FVector Outward = Distance > UE_KINDA_SMALL_NUMBER ? Offset.GetSafeNormal2D() : -BotCharacter->GetActorForwardVector();
 	const float PreferredDistance = GetWeaponDistances(BotCharacter->GetEquippedWeapon(), Settings).Preferred;
-	const float RangeError = ToTarget.Size2D() - PreferredDistance;
-	const float Advance = FMath::Clamp(RangeError, -450.f, 850.f) + FMath::FRandRange(-120.f, 120.f);
-	const float Strafe = FMath::FRandRange(320.f, 620.f) * (FMath::RandBool() ? 1.f : -1.f);
-	TimeUntilMoveUpdate = FMath::FRandRange(0.55f, 1.f);
-	const bool bHasNavMesh = HasNavMesh();
-	for (float Lateral : { Strafe, -Strafe, Strafe * 0.5f, -Strafe * 0.5f })
+	const float Advance = FMath::Clamp((Distance - PreferredDistance) * 0.7f, -450.f, 750.f);
+	const float NextRadius = FMath::Max(Distance - Advance, 150.f);
+	if (TimeUntilStrafeChange <= 0.f)
 	{
-		const FVector Destination = Start + Forward * Advance + Side * Lateral;
+		StrafeSide = FMath::RandBool() ? 1.f : -1.f;
+		TimeUntilStrafeChange = FMath::FRandRange(1.6f, 3.f);
+	}
+	const float Angle = FMath::RadiansToDegrees(FMath::FRandRange(260.f, 460.f) / NextRadius);
+	const float Turn = FMath::Clamp(Angle, 5.f, 50.f) * StrafeSide;
+	TimeUntilMoveUpdate = FMath::FRandRange(0.55f, 0.85f);
+	const bool bHasNavMesh = HasNavMesh();
+	for (float Step : { Turn, Turn * 0.5f, -Turn, -Turn * 0.5f })
+	{
+		FVector Destination = Target + Outward.RotateAngleAxis(Step, FVector::UpVector) * NextRadius;
+		Destination.Z = Start.Z;
 		FVector Hit;
 		if ((!bHasNavMesh || !UNavigationSystemV1::NavigationRaycast(this, Start, Destination, Hit, nullptr, this)) &&
 			MoveToPoint(Destination, 35.f))
 		{
+			StrafeSide = FMath::Sign(Step);
 			return;
 		}
 	}
@@ -613,10 +649,28 @@ void ABlasterAIController::UpdatePatrol()
 		return;
 	}
 	UNavigationSystemV1* NavigationSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	FNavLocation PatrolLocation;
-	if (NavigationSystem && NavigationSystem->GetRandomReachablePointInRadius(BotCharacter->GetNavAgentLocation(), 2200.f, PatrolLocation))
+	const FVector Start = BotCharacter->GetNavAgentLocation();
+	const FVector Forward = BotCharacter->GetActorForwardVector();
+	TOptional<FVector> PatrolGoal;
+	float BestScore = -MAX_flt;
+	for (int32 Sample = 0; Sample < 4; ++Sample)
 	{
-		MoveToPoint(PatrolLocation.Location, 70.f);
+		FNavLocation Candidate;
+		if (NavigationSystem->GetRandomReachablePointInRadius(Start, 2200.f, Candidate))
+		{
+			const FVector Offset = Candidate.Location - Start;
+			const float Score = FVector::DotProduct(Forward, Offset.GetSafeNormal2D()) +
+				FMath::Min(Offset.Size2D() / 750.f, 1.f);
+			if (Score > BestScore)
+			{
+				BestScore = Score;
+				PatrolGoal = Candidate.Location;
+			}
+		}
+	}
+	if (PatrolGoal.IsSet())
+	{
+		MoveToPoint(PatrolGoal.GetValue(), 70.f);
 	}
 }
 
