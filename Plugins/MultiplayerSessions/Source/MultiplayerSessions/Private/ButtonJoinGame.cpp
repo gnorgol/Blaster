@@ -3,10 +3,12 @@
 
 #include "ButtonJoinGame.h"
 #include <MultiplayerSessionsSubsystem.h>
+#include "Components/Button.h"
 
 void UButtonJoinGame::NativeConstruct()
 {
 	Super::NativeConstruct();
+	JoinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::JoinGame);
 	UCommonActivatableWidget::ActivateWidget();
 }
 

@@ -3,8 +3,11 @@
 
 #include "Menu.h"
 #include "Components/Button.h"
+#include "Components/CheckBox.h"
+#include "Components/Slider.h"
 #include "MultiplayerSessionsSubsystem.h"
 #include "OnlineSessionSettings.h"
+#include "Online/OnlineSessionNames.h"
 #include "OnlineSubsystem.h"
 #include "GameFramework/GameUserSettings.h"
 
@@ -12,12 +15,21 @@
 void UMenu::MenuSetup(int32 NumberOfPublicConnections, FString TypeOfMatch,FString LobbyPath, FString Map)
 {
 	MaxNumPlayers = NumberOfPublicConnections;
+	if (USlider* Limit = Cast<USlider>(GetWidgetFromName(TEXT("AnalogSlider_256"))))
+	{
+		MaxNumPlayers = FMath::Clamp(MaxNumPlayers, FMath::RoundToInt(Limit->GetMinValue()), FMath::RoundToInt(Limit->GetMaxValue()));
+		Limit->SetValue(MaxNumPlayers);
+		if (UTextBlock* Count = Cast<UTextBlock>(GetWidgetFromName(TEXT("ValueSlideText"))))
+		{
+			Count->SetText(FText::AsNumber(MaxNumPlayers));
+		}
+	}
 	GameMode = TypeOfMatch;
 	MapName = Map;
 	PathToLobbyMap = FString::Printf(TEXT("%s?listen"), *LobbyPath);
 	AddToViewport();
 	SetVisibility(ESlateVisibility::Visible);
-	bIsFocusable = true;
+	SetIsFocusable(true);
 
 	UWorld* World = GetWorld();
 	if (!ensure(World != nullptr)) return;
@@ -80,8 +92,17 @@ bool UMenu::Initialize()
 	{
 		JoinButton->OnClicked.AddDynamic(this, &ThisClass::JoinButtonClicked);
 	}
+	if (FillBotsCheckBox && BotDifficultyPanel && BotEasyCheckBox && BotNormalCheckBox && BotHardCheckBox)
+	{
+		FillBotsCheckBox->OnCheckStateChanged.AddDynamic(this, &ThisClass::OnFillBotsChanged);
+		BotEasyCheckBox->OnCheckStateChanged.AddDynamic(this, &ThisClass::OnEasySelected);
+		BotNormalCheckBox->OnCheckStateChanged.AddDynamic(this, &ThisClass::OnNormalSelected);
+		BotHardCheckBox->OnCheckStateChanged.AddDynamic(this, &ThisClass::OnHardSelected);
+		OnFillBotsChanged(FillBotsCheckBox->IsChecked());
+	}
+
 	UGameUserSettings* Settings = UGameUserSettings::GetGameUserSettings();
-	if (Settings)
+	if (Settings && !IsDesignTime() && Settings->GetLastCPUBenchmarkResult() < 0.f)
 	{
 		Settings->RunHardwareBenchmark();
 		float CPUBenchmark = Settings->GetLastCPUBenchmarkResult();
@@ -113,7 +134,6 @@ bool UMenu::Initialize()
 		Settings->ApplySettings(false);
 		
 	}
-	GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Green, TEXT("Menu Initialized"));
 	UCommonActivatableWidget::ActivateWidget();
 	UCommonActivatableWidget::GetDesiredFocusTarget();
 	return true;
@@ -136,7 +156,7 @@ void UMenu::OnCreateSession(bool bWasSuccessful)
 		UWorld* World = GetWorld();
 		if (World)
 		{
-			World->ServerTravel(PathToLobbyMap);
+			World->ServerTravel(PendingLobbyURL);
 		}
 		
 	}
@@ -147,116 +167,45 @@ void UMenu::OnCreateSession(bool bWasSuccessful)
 			GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, TEXT("Session Creation Failed"));
 		}		
 		CreateButton->SetIsEnabled(true);
+		FillBotsCheckBox->SetIsEnabled(true);
+		OnFillBotsChanged(FillBotsCheckBox->IsChecked());
 	}
 }
 
 void UMenu::OnFindSessions(const TArray<FOnlineSessionSearchResult>& SessionResults, bool bWasSuccessful)
 {
-	if (MultiplayerSessionsSubsystem == nullptr)
-	{
-		return;
-	}
-	if (MainMenuPanel && JoinMenuPanel)
-	{
-		ShowJoinMenu(ESlateVisibility::Visible);
-		ShowMainMenu(ESlateVisibility::Hidden);
-	}
-	else
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, TEXT("Menu Panels not found"));
-	}
-	InfoJoinText->SetText(FText::FromString(""));
-	ClearGamesBox();
-	for (auto Result : SessionResults)
-	{
-
-		FString SettingsValue;
-		Result.Session.SessionSettings.Get(FName("GameMode"), SettingsValue);
-
-		FString SettingsValueMap;
-		Result.Session.SessionSettings.Get(FName("MapName"), SettingsValueMap);
-
-		//FString SettingsValueNumPlayers;
-		//Result.Session.SessionSettings.Get(FName("NumPlayers"), SettingsValueNumPlayers);
-		
-		
-		int32 SettingsValueMaxPlayers = Result.Session.SessionSettings.NumPublicConnections;
-		//GetNumLobbyMembers
-		int32 SettingsValueNumPlayersInt = Result.Session.SessionSettings.NumPublicConnections - Result.Session.NumOpenPublicConnections;
-		//int32 SettingsValueNumPlayersInt = Result.Session.SessionSettings.Get(FName("NumPlayers"), SettingsValueNumPlayersInt);
-		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Green, FString::Printf(TEXT("NumPlayers: %d"), SettingsValueNumPlayersInt));
-
-		//Get MultiplayerSessionsSubsystem from the Result
-		//UMultiplayerSessionsSubsystem* MultiplayerSessionsSubsystem = Result.Session.SessionSettings.Get(FName("MultiplayerSessionsSubsystem"), MultiplayerSessionsSubsystem);
-
-		FString SettingsValueNumPlayersText = FString::Printf(TEXT("%d/%d"), SettingsValueNumPlayersInt, SettingsValueMaxPlayers);
-
-
-		//Create UButtonJoinGame
-		UButtonJoinGame* ButtonJoinGame = CreateWidget<UButtonJoinGame>(this, ButtonJoinGameClass);
-
-
-		//add button to GamesBox
-		if (GamesBox)
-		{
-			ButtonJoinGame->AddToViewport();
-			GamesBox->AddChild(ButtonJoinGame);
-			ButtonJoinGame->HostNameText->SetText(FText::FromString(Result.Session.OwningUserName));
-			ButtonJoinGame->GameModeNameText->SetText(FText::FromString(SettingsValue));
-			ButtonJoinGame->MapNameText->SetText(FText::FromString(SettingsValueMap));
-			ButtonJoinGame->NumPlayersText->SetText(FText::FromString(SettingsValueNumPlayersText));
-			ButtonJoinGame->SearchResult = Result;
-			ButtonJoinGame->MultiplayerSubsystem = MultiplayerSessionsSubsystem;
-
-		}
-		else
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, TEXT("GamesBox not found"));
-		}
-		if (SettingsValue == GameMode)
-		{
-			if (GEngine)
-			{
-				GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Green, TEXT("Session Found"));
-				GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Green, SettingsValue);
-			}
-			//MultiplayerSessionsSubsystem->JoinSession(Result);
-			return;
-		}
-	}
-	if (!bWasSuccessful || SessionResults.Num() == 0)
-	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, TEXT("Session Find Failed"));
-			
-		}
-		if (InfoJoinText)
-		{
-			
-			//add button to GamesBox
-			//for (size_t i = 0; i < 30; i++)
-			//{
-			//	UButtonJoinGame* ButtonJoinGame = CreateWidget<UButtonJoinGame>(this, ButtonJoinGameClass);
-			//	if (GamesBox)
-			//	{
-
-			//		ButtonJoinGame->AddToViewport();
-			//		GamesBox->AddChild(ButtonJoinGame);
-
-			//	}
-			//	else
-			//	{
-			//		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, TEXT("GamesBox not found"));
-			//	}
-			//}
-
-			InfoJoinText->SetText(FText::FromString("No Sessions Found"));
-		}
-		
-		
-	}
 	JoinButton->SetIsEnabled(true);
+	ClearGamesBox();
+	for (const FOnlineSessionSearchResult& Result : SessionResults)
+	{
+		FString Mode;
+		FString Map;
+		const FOnlineSessionSettings& Settings = Result.Session.SessionSettings;
+		if (!Result.IsValid() || !Settings.Get(FName("GameMode"), Mode) || !Settings.Get(FName("MapName"), Map))
+		{
+			continue;
+		}
+
+		UButtonJoinGame* Row = CreateWidget<UButtonJoinGame>(this, ButtonJoinGameClass);
+		if (!ensure(Row))
+		{
+			break;
+		}
+
+		const int32 Capacity = Settings.NumPublicConnections;
+		const int32 Occupied = Capacity - Result.Session.NumOpenPublicConnections;
+		Row->HostNameText->SetText(FText::FromString(Result.Session.OwningUserName));
+		Row->GameModeNameText->SetText(FText::FromString(Mode));
+		Row->MapNameText->SetText(FText::FromString(Map));
+		Row->NumPlayersText->SetText(FText::FromString(FString::Printf(TEXT("%d/%d"), Occupied, Capacity)));
+		Row->SearchResult = Result;
+		Row->MultiplayerSubsystem = MultiplayerSessionsSubsystem;
+		Row->JoinButton->SetIsEnabled(Occupied < Capacity);
+		GamesBox->AddChild(Row);
+	}
+
+	InfoJoinText->SetText(GamesBox->HasAnyChildren() ? FText::GetEmpty() :
+		NSLOCTEXT("StartupMenu", "NoMatches", "No matches found. Try again or host a match."));
 }
 
 void UMenu::OnJoinSession(EOnJoinSessionCompleteResult::Type Result)
@@ -354,7 +303,7 @@ void UMenu::ShowMainMenu(ESlateVisibility bShow)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, TEXT("Main Menu Panel not found"));
 	}
-	if (JoinButton->bIsEnabled == false)
+	if (bShow == ESlateVisibility::Visible && !JoinButton->GetIsEnabled())
 	{
 			JoinButton->SetIsEnabled(true);
 	}
@@ -386,30 +335,86 @@ void UMenu::ClearGamesBox()
 
 }
 
+void UMenu::OnFillBotsChanged(bool bEnabled)
+{
+	BotDifficultyPanel->SetIsEnabled(bEnabled);
+}
+
+void UMenu::OnEasySelected(bool bChecked)
+{
+	SelectBotDifficulty(BotEasyCheckBox);
+}
+
+void UMenu::OnNormalSelected(bool bChecked)
+{
+	SelectBotDifficulty(BotNormalCheckBox);
+}
+
+void UMenu::OnHardSelected(bool bChecked)
+{
+	SelectBotDifficulty(BotHardCheckBox);
+}
+
+void UMenu::SelectBotDifficulty(UCheckBox* Choice)
+{
+	// Keep one option selected even when the host clicks the active choice again.
+	BotEasyCheckBox->SetIsChecked(Choice == BotEasyCheckBox);
+	BotNormalCheckBox->SetIsChecked(Choice == BotNormalCheckBox);
+	BotHardCheckBox->SetIsChecked(Choice == BotHardCheckBox);
+}
+
 void UMenu::CreateButtonClicked()
 {
-	CreateButton->SetIsEnabled(false);
-	if (MultiplayerSessionsSubsystem)
+	if (!ensure(MultiplayerSessionsSubsystem != nullptr))
 	{
-		MultiplayerSessionsSubsystem->CreateSession(MaxNumPlayers, GameMode, MapName);
+		return;
 	}
+
+	// Snapshot both options before the asynchronous session request.
+	if (FillBotsCheckBox->IsChecked())
+	{
+		const TCHAR* Difficulty = BotEasyCheckBox->IsChecked() ? TEXT("Easy") :
+			BotHardCheckBox->IsChecked() ? TEXT("Hard") : TEXT("Normal");
+		PendingLobbyURL = PathToLobbyMap + TEXT("?FillEmptySlotsWithBots=1?BotDifficulty=") + Difficulty;
+	}
+	else
+	{
+		PendingLobbyURL = PathToLobbyMap + TEXT("?FillEmptySlotsWithBots=0");
+	}
+	CreateButton->SetIsEnabled(false);
+	FillBotsCheckBox->SetIsEnabled(false);
+	BotDifficultyPanel->SetIsEnabled(false);
+	MultiplayerSessionsSubsystem->CreateSession(MaxNumPlayers, GameMode, MapName);
 }
 
 void UMenu::JoinButtonClicked()
 {
-	MultiplayerSessionsSubsystem->DestroySession();
-	JoinButton->SetIsEnabled(false);
-	if (MultiplayerSessionsSubsystem)
+	if (!ensure(MultiplayerSessionsSubsystem))
 	{
-		MultiplayerSessionsSubsystem->FindSessions(10000);
+		return;
 	}
+
+	ShowMainMenu(ESlateVisibility::Hidden);
+	ShowJoinMenu(ESlateVisibility::Visible);
+	ClearGamesBox();
+	InfoJoinText->SetText(NSLOCTEXT("StartupMenu", "Searching", "Searching for matches..."));
+	JoinButton->SetIsEnabled(false);
+	if (IOnlineSubsystem* Online = IOnlineSubsystem::Get())
+	{
+		const IOnlineSessionPtr Sessions = Online->GetSessionInterface();
+		if (Sessions.IsValid() && Sessions->GetNamedSession(NAME_GameSession))
+		{
+			MultiplayerSessionsSubsystem->DestroySession();
+		}
+	}
+	MultiplayerSessionsSubsystem->FindSessions(10000);
 }
 
 void UMenu::MenuTeardown()
 {
 	RemoveFromParent();
 	SetVisibility(ESlateVisibility::Hidden);
-	bIsFocusable = false;
+	SetIsFocusable(false);
 
 	UWorld* World = GetWorld();
 	if (!ensure(World != nullptr)) return;

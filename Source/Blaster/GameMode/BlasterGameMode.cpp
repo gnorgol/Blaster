@@ -46,6 +46,35 @@ ABlasterGameMode::ABlasterGameMode()
 	HardBotSettings.AimRefreshInterval = 0.06f;
 }
 
+void ABlasterGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	// Relative travel carries the host's selection from the lobby into the match and subsequent rounds.
+	const FString BotFillOption = UGameplayStatics::ParseOption(Options, TEXT("FillEmptySlotsWithBots"));
+	if (BotFillOption == TEXT("0") || BotFillOption == TEXT("1"))
+	{
+		bFillEmptySlotsWithBots = (BotFillOption == TEXT("1"));
+	}
+	else if (UGameplayStatics::HasOption(Options, TEXT("FillEmptySlotsWithBots")))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Invalid FillEmptySlotsWithBots option; keeping the GameMode default"));
+	}
+	const FString Difficulty = UGameplayStatics::ParseOption(Options, TEXT("BotDifficulty"));
+	if (Difficulty == TEXT("Easy"))
+	{
+		BotDifficulty = EBotDifficulty::Easy;
+	}
+	else if (Difficulty == TEXT("Normal"))
+	{
+		BotDifficulty = EBotDifficulty::Normal;
+	}
+	else if (Difficulty == TEXT("Hard"))
+	{
+		BotDifficulty = EBotDifficulty::Hard;
+	}
+}
+
 void ABlasterGameMode::BeginPlay()
 {
 	Super::BeginPlay();
@@ -66,14 +95,8 @@ void ABlasterGameMode::Logout(AController* Exiting)
 
 void ABlasterGameMode::ScheduleBotReconciliation()
 {
-	if (GetWorld() == nullptr || GetMatchState() != MatchState::InProgress)
+	if (!bFillEmptySlotsWithBots || GetWorld() == nullptr || GetMatchState() != MatchState::InProgress)
 	{
-		return;
-	}
-
-	if (!bFillEmptySlotsWithBots)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Blaster bots are disabled by the active GameMode Blueprint"));
 		return;
 	}
 
@@ -82,7 +105,7 @@ void ABlasterGameMode::ScheduleBotReconciliation()
 
 void ABlasterGameMode::ReconcileBots()
 {
-	if (!HasAuthority() || GetMatchState() != MatchState::InProgress)
+	if (!bFillEmptySlotsWithBots || !HasAuthority() || GetMatchState() != MatchState::InProgress)
 	{
 		return;
 	}

@@ -28,7 +28,7 @@ void UMultiplayerSessionsSubsystem::CreateSession(int32 NumPublicConnections, FS
 	DesiredMapName = MapName;
 	if (!SessionInterface.IsValid())
 	{
-
+		MultiplayerOnCreateSessionComplete.Broadcast(false);
 		return;
 	}
 	auto ExistingSession = SessionInterface->GetNamedSession(NAME_GameSession);
@@ -38,7 +38,8 @@ void UMultiplayerSessionsSubsystem::CreateSession(int32 NumPublicConnections, FS
 		LastNumPublicConnections = NumPublicConnections;
 		LastGameMode = GameMode;
 		LastMapName = MapName;
-		DestroySession();		
+		DestroySession();
+		return;
 	}
 
 	CreateSessionCompleteDelegateHandle = SessionInterface->AddOnCreateSessionCompleteDelegate_Handle(CreateSessionCompleteDelegate);
@@ -72,6 +73,7 @@ void UMultiplayerSessionsSubsystem::FindSessions(int32 MaxSearchResults)
 {
 	if (!SessionInterface.IsValid())
 	{
+		MultiplayerOnFindSessionsComplete.Broadcast(TArray<FOnlineSessionSearchResult>(), false);
 		return;
 	}
 	FindSessionsCompleteDelegateHandle = SessionInterface->AddOnFindSessionsCompleteDelegate_Handle(FindSessionsCompleteDelegate);
@@ -120,8 +122,7 @@ void UMultiplayerSessionsSubsystem::DestroySession()
 	DestroySessionCompleteDelegateHandle = SessionInterface->AddOnDestroySessionCompleteDelegate_Handle(DestroySessionCompleteDelegate);
 
 	if (!SessionInterface->DestroySession(NAME_GameSession)) {
-		SessionInterface->ClearOnDestroySessionCompleteDelegate_Handle(DestroySessionCompleteDelegateHandle);
-		MultiplayerOnDestroySessionComplete.Broadcast(false);
+		OnDestroySessionComplete(NAME_GameSession, false);
 	}
 }
 
@@ -221,10 +222,17 @@ void UMultiplayerSessionsSubsystem::OnDestroySessionComplete(FName SessionName, 
 	{
 		SessionInterface->ClearOnDestroySessionCompleteDelegate_Handle(DestroySessionCompleteDelegateHandle);
 	}
-	if (bWasSuccessful && bCreateSessionOnDestroy)
+	if (bCreateSessionOnDestroy)
 	{
 		bCreateSessionOnDestroy = false;
-		CreateSession(LastNumPublicConnections, LastGameMode, LastMapName);
+		if (bWasSuccessful)
+		{
+			CreateSession(LastNumPublicConnections, LastGameMode, LastMapName);
+		}
+		else
+		{
+			MultiplayerOnCreateSessionComplete.Broadcast(false);
+		}
 	}
 	MultiplayerOnDestroySessionComplete.Broadcast(bWasSuccessful);
 }

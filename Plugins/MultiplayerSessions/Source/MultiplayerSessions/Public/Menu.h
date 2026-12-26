@@ -30,6 +30,7 @@
  * 
  */
 class UButton;
+class UCheckBox;
 class UCanvasPanel;
 class UTextBlock;
 class UButtonJoinGame;
@@ -75,6 +76,26 @@ private:
 	UTextBlock* InfoJoinText;
 	UPROPERTY(meta = (BindWidget))
 		UCanvasPanel* CreateMenuPanel;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UCheckBox> FillBotsCheckBox;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UCanvasPanel> BotDifficultyPanel;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UCheckBox> BotEasyCheckBox;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UCheckBox> BotNormalCheckBox;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UCheckBox> BotHardCheckBox;
+
+	UFUNCTION()
+	void OnFillBotsChanged(bool bEnabled);
+	UFUNCTION()
+	void OnEasySelected(bool bChecked);
+	UFUNCTION()
+	void OnNormalSelected(bool bChecked);
+	UFUNCTION()
+	void OnHardSelected(bool bChecked);
+	void SelectBotDifficulty(UCheckBox* Choice);
 	UFUNCTION(BlueprintCallable)
 	void ShowJoinMenu(ESlateVisibility bShow);
 	UFUNCTION(BlueprintCallable)
@@ -108,7 +129,6 @@ private:
 	FString MapName{ TEXT("Hangar") };
 
 	FString PathToLobbyMap{ TEXT("") };
-
-
+	FString PendingLobbyURL;
 
 };

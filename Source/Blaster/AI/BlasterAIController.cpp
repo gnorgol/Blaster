@@ -536,7 +536,13 @@ bool ABlasterAIController::FollowObjective()
 bool ABlasterAIController::HasNavMesh() const
 {
 	UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	return Nav && Nav->GetDefaultNavDataInstance(FNavigationSystem::DontCreate);
+	if (!Nav || !Nav->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) || !BotCharacter)
+	{
+		return false;
+	}
+	// Stale or partial navmesh data must not freeze bots standing outside its tiles.
+	FNavLocation Projected;
+	return Nav->ProjectPointToNavigation(BotCharacter->GetNavAgentLocation(), Projected, FVector(100.f, 100.f, 250.f));
 }
 
 bool ABlasterAIController::CanWalkDirectly(const FVector& Point) const

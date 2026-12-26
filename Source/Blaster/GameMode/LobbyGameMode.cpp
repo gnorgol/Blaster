@@ -73,6 +73,17 @@ void ALobbyGameMode::TravelToMap(UMultiplayerSessionsSubsystem* Subsystem, bool&
 	FString MapName = Subsystem->DesiredMapName;
 
 	FString URL = FString::Printf(TEXT("/Game/Maps/%s%s?listen"), *MapName, *GameMode);
+	// Preserve the host setting for both manual and automatic starts.
+	const FString FillBots = UGameplayStatics::ParseOption(OptionsString, TEXT("FillEmptySlotsWithBots"));
+	if (FillBots == TEXT("0") || FillBots == TEXT("1"))
+	{
+		URL += TEXT("?FillEmptySlotsWithBots=") + FillBots;
+	}
+	const FString Difficulty = UGameplayStatics::ParseOption(OptionsString, TEXT("BotDifficulty"));
+	if (Difficulty == TEXT("Easy") || Difficulty == TEXT("Normal") || Difficulty == TEXT("Hard"))
+	{
+		URL += TEXT("?BotDifficulty=") + Difficulty;
+	}
 	World->ServerTravel(URL);
 	retFlag = false;
 }
