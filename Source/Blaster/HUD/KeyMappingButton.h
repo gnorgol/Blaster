@@ -13,7 +13,6 @@ class BLASTER_API UKeyMappingButton : public UCommonActivatableWidget
 	GENERATED_BODY()
 
 public:
-	virtual void NativeConstruct() override;
 	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))
 		class UTextBlock* KeyLabelText;
 

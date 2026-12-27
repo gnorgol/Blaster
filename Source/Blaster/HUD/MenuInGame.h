@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-#include "CommonActivatableWidget.h"
+#include "BlasterMenuScreen.h"
 #include <CommonButtonBase.h>
 #include <Components/CanvasPanel.h>
 #include <Components/Slider.h>
@@ -36,12 +36,16 @@ class UCheckBox;
 
 
 UCLASS()
-class BLASTER_API UMenuInGame : public UCommonActivatableWidget
+class BLASTER_API UMenuInGame : public UBlasterMenuScreen
 {
 	GENERATED_BODY()
 friend class UKeyMappingButton;
 public:
 	void MenuSetup();
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> ResumeButton;
+
 	void BindGraphicUIEvents();
 	UFUNCTION(BlueprintCallable)
 	void UnbindGraphicUIEvents();
@@ -70,6 +74,8 @@ public:
 
 protected:
 	virtual bool Initialize() override;
+	virtual UWidget* ActivePanel() const override;
+	virtual void BuildNavigation(UWidget* Panel) override;
 
 	UFUNCTION()
 		void OnDestroySession(bool bWasSuccessful);
@@ -207,9 +213,6 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = HUD)
 		TSubclassOf<class UUserWidget> KeyMappingButtonClass;
-
-	UPROPERTY(EditAnywhere, Category = Input)
-	TSubclassOf<class UCommonButtonBase> ExitButtonClass;
 
 	UPROPERTY()
 		ABlasterCharacter* BlasterCharacter;

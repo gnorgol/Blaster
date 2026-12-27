@@ -39,9 +39,9 @@
 
 void UMenuInGame::MenuSetup()
 {
-    AddToViewport();
+    AddToViewport(10);
     SetVisibility(ESlateVisibility::Visible);
-    bIsFocusable = true;
+    SetIsFocusable(true);
 
     UWorld* World = GetWorld();
     if (World)
@@ -106,14 +106,6 @@ void UMenuInGame::MenuSetup()
     }
 	//Activate widget
 	UCommonActivatableWidget::ActivateWidget();
-
-    UCommonButtonBase* ExitButton = CreateWidget<UCommonButtonBase>(this, ExitButtonClass);
-    if (ExitButton)
-    {
-        ExitButton->AddToViewport();
-        ExitButton->SetIsEnabled(true);
-    }
-	
 }
 
 void UMenuInGame::BindGraphicUIEvents()
@@ -207,6 +199,7 @@ void UMenuInGame::UnbindGraphicUIEvents()
 
 void UMenuInGame::MenuTeardown()
 {
+	UnbindGraphicUIEvents();
 	RemoveFromParent();
 	UWorld* World = GetWorld();
 
@@ -219,7 +212,8 @@ void UMenuInGame::MenuTeardown()
 			PlayerController->SetInputMode(InputModeData);
 			PlayerController->bShowMouseCursor = false;
 			ABlasterCharacter* BlastCharacter = Cast<ABlasterCharacter>(GetOwningPlayerPawn());
-			if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
+			if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer());
+				Subsystem && BlastCharacter && BlastCharacter->BlastCharacterMappingContext)
 			{
 				USaveInputMapping* SaveGameInstance = Cast<USaveInputMapping>(UGameplayStatics::CreateSaveGameObject(USaveInputMapping::StaticClass()));
 
@@ -274,9 +268,10 @@ bool UMenuInGame::Initialize()
 	{
 		return false;
 	}
-
-
-
+	if (ResumeButton)
+	{
+		ResumeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::MenuTeardown);
+	}
 	return true;
 }
 
@@ -343,7 +338,7 @@ void UMenuInGame::ReturnButtonClicked()
 
 void UMenuInGame::SettingButtonClicked()
 {
-	
+	ResetDefaultButton->SetIsEnabled(IsValid(BlasterCharacter));
 	ShowMenuPanel(ESlateVisibility::Hidden);
 	ShowSettingPanel(ESlateVisibility::Visible);
 	int32 index = 0;
@@ -361,7 +356,6 @@ void UMenuInGame::SettingButtonClicked()
 					FText ActionName = Mapping.GetPlayerMappableKeySettings()->DisplayName;
 					KeyMappingButton->InputKey1->SetSelectedKey(Mapping.Key);
 					KeyMappingButton->KeyLabelText->SetText(ActionName);
-					KeyMappingButton->AddToViewport();
 					SettingBox->AddChild(KeyMappingButton);
 					KeyMappingButton->KeyIndex = index;
 				}
@@ -396,86 +390,58 @@ void UMenuInGame::SettingButtonClicked()
 
 void UMenuInGame::GraphicSettingButtonClicked()
 {
+	UnbindGraphicUIEvents();
 	ShowMenuPanel(ESlateVisibility::Hidden);
 	ShowGraphicSettingPanel(ESlateVisibility::Visible);
-	//Get current Material Quality
-	if (QualityComboBox)
-	{
-		int32 CurrentQuality = UGameUserSettings::GetGameUserSettings()->ScalabilityQuality.GetSingleQualityLevel();
-		QualityComboBox->SetSelectedIndex(CurrentQuality);
-	}
-	//Set Display Mode ComboBox
-	if (DisplayModeComboBox)
-	{
-		EWindowMode::Type CurrentDisplayMode = UGameUserSettings::GetGameUserSettings()->GetFullscreenMode();
-		FString DisplayModeString;
-		switch (CurrentDisplayMode)
-		{
-		//case EWindowMode::Fullscreen:
-		//	DisplayModeString = TEXT("Fullscreen");
-		//	break;
-		case EWindowMode::WindowedFullscreen:
-			DisplayModeString = TEXT("Windowed Fullscreen");
-			DisplayResolutionComboBox->SetIsEnabled(false);
-			break;
-		case EWindowMode::Windowed:
-			DisplayModeString = TEXT("Windowed");
-			DisplayResolutionComboBox->SetIsEnabled(true);
-			break;
-		default:
-			DisplayModeString = TEXT("Unknown");
-			break;
-		}
+	// The indices match the engine's scalability levels, independently of the display language.
+	QualityComboBox->ClearOptions();
+	QualityComboBox->AddOption(NSLOCTEXT("InGameMenu", "QualityLow", "Low").ToString());
+	QualityComboBox->AddOption(NSLOCTEXT("InGameMenu", "QualityMedium", "Medium").ToString());
+	QualityComboBox->AddOption(NSLOCTEXT("InGameMenu", "QualityHigh", "High").ToString());
+	QualityComboBox->AddOption(NSLOCTEXT("InGameMenu", "QualityEpic", "Epic").ToString());
+	QualityComboBox->SetSelectedIndex(UGameUserSettings::GetGameUserSettings()->ScalabilityQuality.GetSingleQualityLevel());
 
-		// Affichage du mode d'affichage actuel
-		switch (CurrentDisplayMode)
-		{
-			//case EWindowMode::Fullscreen:
-			//DisplayModeComboBox->SetSelectedIndex(0);
-			//break;
-			case EWindowMode::WindowedFullscreen:
-				DisplayModeComboBox->SetSelectedIndex(0);
-				break;
-			case EWindowMode::Windowed:
-				DisplayModeComboBox->SetSelectedIndex(1);
-			break;
-
-		}
-	}
+	DisplayModeComboBox->ClearOptions();
+	DisplayModeComboBox->AddOption(NSLOCTEXT("InGameMenu", "BorderlessMode", "Windowed Fullscreen").ToString());
+	DisplayModeComboBox->AddOption(NSLOCTEXT("InGameMenu", "WindowMode", "Windowed").ToString());
+	const bool bWindowed = UGameUserSettings::GetGameUserSettings()->GetFullscreenMode() == EWindowMode::Windowed;
+	DisplayModeComboBox->SetSelectedIndex(bWindowed ? 1 : 0);
+	DisplayResolutionComboBox->SetIsEnabled(bWindowed);
 	//Set Display Resolution
 	UpdateDisplayResolutionComboBox();
-	int32 i = 0;
 	//Set Display Monitor
 	if (DisplayMonitorComboBox)
 	{
 		
-		//Get Display Monitor available
-		TArray<FString> MonitorNames;
 		FDisplayMetrics DisplayMetrics;
 		FSlateApplication::Get().GetDisplayMetrics(DisplayMetrics);
 		DisplayMonitorComboBox->ClearOptions();
-		//FVector2D WindowPosition = FSlateApplication::Get().GetActiveTopLevelWindow()->GetPositionInScreen();
-		FVector2D WindowPosition = GEngine->GameViewport->GetWindow()->GetPositionInScreen();
-		for (const FMonitorInfo& MonitorInfo : DisplayMetrics.MonitorInfo)
+		const FVector2D WindowPosition = GEngine->GameViewport->GetWindow()->GetPositionInScreen();
+		int32 CurrentMonitor = INDEX_NONE;
+		int32 PrimaryMonitor = 0;
+		for (int32 Index = 0; Index < DisplayMetrics.MonitorInfo.Num(); ++Index)
 		{
-			i++;
-			DisplayMonitorComboBox->AddOption(MonitorInfo.Name);
-			/*if (MonitorInfo.bIsPrimary)
+			const FMonitorInfo& Monitor = DisplayMetrics.MonitorInfo[Index];
+			DisplayMonitorComboBox->AddOption(Monitor.Name);
+			if (Monitor.bIsPrimary)
 			{
-				DisplayMonitorComboBox->SetSelectedOption(MonitorInfo.Name);
-			}*/
-			
-			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Window Position: %f x %f"), WindowPosition.X, WindowPosition.Y));
-			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("I = %d"), i));
-			//FVector2D WindowSize = GEngine->GameViewport->GetWindow()->GetClientSizeInScreen();
-			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Window Size: %f x %f"), WindowSize.X, WindowSize.Y));
-			
-			bool isWindowOnMonitor = IsWindowOnMonitor(WindowPosition, MonitorInfo);			
-			if (IsWindowOnMonitor(WindowPosition, MonitorInfo))
-			{
-				//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("%d Monitor Name: %s"), i, *MonitorInfo.Name));
-				DisplayMonitorComboBox->SetSelectedOption(MonitorInfo.Name);
+				PrimaryMonitor = Index;
 			}
+			if (IsWindowOnMonitor(WindowPosition, Monitor))
+			{
+				CurrentMonitor = Index;
+			}
+		}
+		const bool bHasMonitor = !DisplayMetrics.MonitorInfo.IsEmpty();
+		DisplayMonitorComboBox->SetIsEnabled(bHasMonitor);
+		if (bHasMonitor)
+		{
+			DisplayMonitorComboBox->SetSelectedIndex(CurrentMonitor == INDEX_NONE ? PrimaryMonitor : CurrentMonitor);
+		}
+		else
+		{
+			DisplayMonitorComboBox->AddOption(NSLOCTEXT("InGameMenu", "NoMonitor", "Unavailable").ToString());
+			DisplayMonitorComboBox->SetSelectedIndex(0);
 		}
 		//Get real name of the monitor
 		//GUID MonitorClassGuid = { 0x4d36e96e, 0xe325, 0x11ce, {0xbf, 0xc1, 0x08, 0x00, 0x2b, 0xe1, 0x03, 0x18} };
@@ -554,7 +520,6 @@ void UMenuInGame::GraphicSettingButtonClicked()
 
 			UDLSSMode CurrentDLSSMode = UDLSSLibrary::GetDLSSMode();
 
-			GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Green, FString::Printf(TEXT("Current DLSS Mode: %s"), *GetDisplayNameForDLSSMode(CurrentDLSSMode)));
 
 			DLSSModeComboBox->ClearOptions();
 			for (UDLSSMode DLSSMode : DLSSModes)
@@ -671,14 +636,12 @@ void UMenuInGame::GraphicSettingButtonClicked()
 			CurrentUpscaleMode = SaveGameInstance->CurrentUpscaleMode;
 			FString CurrentUpscaleModeString = GetDisplayNameForUpscaleMode(CurrentUpscaleMode);
 			UpscalingModeComboBox->SetSelectedOption(CurrentUpscaleModeString);
-			GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Save Current Upscale Mode: %s"), *CurrentUpscaleModeString));
 		}
 		else
 		{
 			CurrentUpscaleMode = EUpscaleMode::EUM_Default;
 			FString CurrentUpscaleModeString = GetDisplayNameForUpscaleMode(CurrentUpscaleMode);
 			UpscalingModeComboBox->SetSelectedOption(CurrentUpscaleModeString);
-			GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Not Save Current Upscale Mode: %s"), *CurrentUpscaleModeString));
 		}
 		switch (CurrentUpscaleMode)
 		{
@@ -719,7 +682,6 @@ void UMenuInGame::GraphicSettingButtonClicked()
 	}
 
 	//Set focus on the quality combobox
-	QualityComboBox->SetUserFocus(GetOwningPlayer());
 
 
 	BindGraphicUIEvents();
@@ -747,6 +709,10 @@ void UMenuInGame::UpdateDisplayResolutionComboBox()
 
 void UMenuInGame::ResetDefaultButtonClicked()
 {
+	if (!IsValid(BlasterCharacter))
+	{
+		return;
+	}
 	int32 index = 0;
 	if (BlasterCharacter)
 	{
@@ -767,10 +733,12 @@ void UMenuInGame::ResetDefaultButtonClicked()
 		if (MouseSensitivitySlider)
 		{
 			MouseSensitivitySlider->SetValue(BlasterCharacter->GetDefaultSensitivity());
+			ValueMouseSensitivityText->SetText(FText::AsNumber(MouseSensitivitySlider->GetValue()));
 		}
 		if (AimSensitivitySlider)
 		{
 			AimSensitivitySlider->SetValue(BlasterCharacter->GetDefaultAimSensitivity());
+			ValueAimSensitivityText->SetText(FText::AsNumber(AimSensitivitySlider->GetValue()));
 		}
 
 	}
@@ -789,7 +757,6 @@ void UMenuInGame::ResetDefaultButtonClicked()
 				FText ActionName = Mapping.GetPlayerMappableKeySettings()->DisplayName;
 				KeyMappingButton->InputKey1->SetSelectedKey(Mapping.Key);
 				KeyMappingButton->KeyLabelText->SetText(ActionName);
-				KeyMappingButton->AddToViewport();
 				SettingBox->AddChild(KeyMappingButton);
 				KeyMappingButton->KeyIndex = index;
 			}
@@ -800,6 +767,7 @@ void UMenuInGame::ResetDefaultButtonClicked()
 
 
 
+	RefreshNavigation();
 	//Save the mapping context
 	USaveInputMapping* SaveGameInstance = Cast<USaveInputMapping>(UGameplayStatics::CreateSaveGameObject(USaveInputMapping::StaticClass()));
 	SaveGameInstance->EnhancedActionMappings = BlasterCharacter->BlastCharacterMappingContext->GetMappings();
@@ -812,7 +780,6 @@ void UMenuInGame::ContactMeButtonClicked()
 	ShowContactMePanel(ESlateVisibility::Visible);
 
 	//Set focus on the contact me panel
-	LinkedinLogoButton->SetUserFocus(GetOwningPlayer());
 
 }
 
@@ -822,7 +789,6 @@ void UMenuInGame::CreditsButtonClicked()
 	ShowCreditsPanel(ESlateVisibility::Visible);
 
 	//Set focus on the credits panel
-	DeadghostInteractiveEpicGamesLogoButton->SetUserFocus(GetOwningPlayer());
 }
 
 void UMenuInGame::OnMouseSensitivityValueChanged(float Value)
@@ -861,125 +827,36 @@ void UMenuInGame::OnAimSensitivityValueChanged(float Value)
 
 void UMenuInGame::OnQualityComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType)
 {
-		int32 Quality = 0;
-		if (Value == "Low")
-		{
-			Quality = 0;
-		}
-		else if (Value == "Medium")
-		{
-			Quality = 1;
-		}
-		else if (Value == "High")
-		{
-			Quality = 2;
-		}
-		else if (Value == "Epic")
-		{
-			Quality = 3;
-		}
-		//Set all quality to the same value
-		UGameUserSettings::GetGameUserSettings()->ScalabilityQuality.SetFromSingleQualityLevel(Quality);
-		UGameUserSettings::GetGameUserSettings()->ApplySettings(true);
-	
-
+	const int32 Quality = QualityComboBox->FindOptionIndex(Value);
+	if (Quality != INDEX_NONE)
+	{
+		UGameUserSettings* Settings = UGameUserSettings::GetGameUserSettings();
+		Settings->ScalabilityQuality.SetFromSingleQualityLevel(Quality);
+		Settings->ApplySettings(true);
+	}
 }
 
 void UMenuInGame::OnDisplayModeComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Selected Type: %d"), SelectionType));
+	const int32 Index = DisplayModeComboBox->FindOptionIndex(Value);
+	UGameUserSettings* Settings = UGameUserSettings::GetGameUserSettings();
+	if (Index == INDEX_NONE || !Settings)
+	{
+		return;
+	}
 
-		//Get game user settings
-		UGameUserSettings* GameUserSettings = UGameUserSettings::GetGameUserSettings();
-		if (GameUserSettings)
-		{
-			EWindowMode::Type DisplayMode;
-			//if (Value == "Fullscreen")
-			//{
-			//	DisplayMode = EWindowMode::Fullscreen;
-			//	//GameUserSettings->SetFullscreenMode(DisplayMode);
-			//	//Get resolution of the screen
-			//	FDisplayMetrics DisplayMetrics;
-			//	FSlateApplication::Get().GetDisplayMetrics(DisplayMetrics);
-			//	//set the resolution to the screen resolution
-			//	//FIntPoint Resolution = FIntPoint(DisplayMetrics.PrimaryDisplayWidth, DisplayMetrics.PrimaryDisplayHeight);
-			//	////GameUserSettings->SetScreenResolution(Resolution);
-			//	//GEngine->GameViewport->GetWindow()->Resize(Resolution);
-			//	//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Resolution: %d x %d"), Resolution.X, Resolution.Y));
-
-			//	//Get screen where the window is
-			//	FVector2D WindowPosition = FSlateApplication::Get().GetActiveTopLevelWindow()->GetPositionInScreen();
-			//	for (const FMonitorInfo& MonitorInfo : DisplayMetrics.MonitorInfo)
-			//	{
-			//		if (IsWindowOnMonitor(WindowPosition, MonitorInfo))
-			//		{
-			//			FString MonitorName = MonitorInfo.Name;
-			//			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Monitor Name: %s"), *MonitorName));
-			//			//set the resolution to the screen resolution
-			//			FIntPoint Resolution = FIntPoint(MonitorInfo.NativeWidth, MonitorInfo.NativeHeight);
-
-			//			//GEngine->GameViewport->GetWindow()->Resize(Resolution);
-			//			//Monitor name
-			//			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Monitor Name: %s"), *MonitorName));
-			//			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Resolution: %d x %d"), Resolution.X, Resolution.Y));
-			//			GameUserSettings->SetScreenResolution(Resolution);
-			//			//GEngine->GameViewport->GetWindow()->Resize(Resolution);
-			//			
-
-			//			//Change viewport size to the new resolution
-
-
-
-			//			//SetDrawSize(HUDSize);
-			//			
-			//			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("New Resolution Size: %d x %d"), Resolution.X, Resolution.Y));
-			//			//FVector2D HUDSize = GEngine->GameViewport->Viewport->GetSizeXY();
-			//			//GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("HUD Size: %f x %f"), HUDSize.X, HUDSize.Y));
-
-			//			//resize the scalebox to the new resolution
-			//			//ScaleBox->SetUserSpecifiedScale(Resolution.X / 1920.f);
-			//			//scale box size
-			//			FVector2D ScaleBoxSize = ScaleBox->GetDesiredSize();
-			//			GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Scale Box Size: %f x %f"), ScaleBoxSize.X, ScaleBoxSize.Y));
-			//			//GetWorld()->GetGameViewport()->HandleToggleFullscreenCommand();
-			//			GameUserSettings->SetFullscreenMode(DisplayMode);
-			//			GameUserSettings->ApplySettings(false);
-			//			GameUserSettings->ApplyResolutionSettings(false);
-
-
-			//			break;
-			//		}
-			//	}
-
-
-
-			//	DisplayResolutionComboBox->SetIsEnabled(true);
-
-			//}
-			if (Value == "Windowed Fullscreen")
-			{
-				DisplayMode = EWindowMode::WindowedFullscreen;
-
-				//Block to change the resolution DisplayResolutionComboBox
-				DisplayResolutionComboBox->SetIsEnabled(false);
-				GameUserSettings->SetFullscreenMode(DisplayMode);
-				GameUserSettings->ApplyResolutionSettings(false);
-				GameUserSettings->ApplySettings(false);
-			}
-			else if (Value == "Windowed")
-			{
-				DisplayMode = EWindowMode::Windowed;
-				GameUserSettings->SetScreenResolution(GameUserSettings->GetDesktopResolution() / 2);
-				DisplayResolutionComboBox->SetIsEnabled(true);
-				GameUserSettings->SetFullscreenMode(DisplayMode);
-				GameUserSettings->ApplyResolutionSettings(false);
-				GameUserSettings->ApplySettings(false);
-			}
-
-			UpdateDisplayResolutionComboBox();
-		}
-	
+	const bool bWindowed = Index == 1;
+	DisplayResolutionComboBox->SetIsEnabled(bWindowed);
+	if (bWindowed)
+	{
+		Settings->SetScreenResolution(Settings->GetDesktopResolution() / 2);
+	}
+	Settings->SetFullscreenMode(bWindowed ? EWindowMode::Windowed : EWindowMode::WindowedFullscreen);
+	Settings->ApplyResolutionSettings(false);
+	Settings->ApplySettings(false);
+	UpdateDisplayResolutionComboBox();
 }
+
 bool UMenuInGame::IsWindowOnMonitor(FVector2D WindowPosition, FMonitorInfo MonitorInfo)
 {
 	// Assurez-vous que le point est à l'intérieur de la zone de travail du moniteur, inclusivement
@@ -1014,9 +891,7 @@ void UMenuInGame::SetUpscaleDLSS()
 	//Cuurent DLSS Mode
 	FString CurrentDLSSModeString = DLSSModeComboBox->GetSelectedOption();
 	UDLSSMode CurrentDLSSMode = GetDLSSModeFromDisplayName(CurrentDLSSModeString);
-	GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Current DLSS Mode: %s"), *CurrentDLSSModeString));
 	SetDLSSMode(CurrentDLSSMode);
-	GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Set upsacale Current DLSS Mode: %s"), *CurrentDLSSModeString));
 	
 	UNISLibrary::SetNISMode(UNISMode::Off);
 	UNISLibrary::SetNISSharpness(0.0f);
@@ -1350,7 +1225,7 @@ void UMenuInGame::OnDisplayMonitorComboBoxValueChanged(FString Value, ESelectInf
 			// Move the window to the monitor
 			GEngine->GameViewport->GetWindow()->MoveWindowTo(WindowPosition);
 			// Set to the current Display Mode
-			EWindowMode::Type DisplayMode;
+			EWindowMode::Type DisplayMode = UGameUserSettings::GetGameUserSettings()->GetFullscreenMode();
 
 			//Switch DisplayModeComboBox
 			switch (DisplayModeComboBox->GetSelectedIndex())
@@ -1452,7 +1327,6 @@ void UMenuInGame::OnUpscalingModeComboBoxValueChanged(FString Value, ESelectInfo
 		SaveGameInstance->CurrentUpscaleMode = UpscaleMode;
 		SaveGameInstance->CurrentNISMode = LoadGameInstance->CurrentNISMode;
 		SaveGameInstance->NISSharpness = LoadGameInstance->NISSharpness;
-		GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Upscale Mode save : %d"), static_cast<int32>(UpscaleMode)));
 		UGameplayStatics::SaveGameToSlot(SaveGameInstance, TEXT("BlasterGraphicsSetting"), 0);
 	}
 	else
@@ -1465,7 +1339,6 @@ void UMenuInGame::OnUpscalingModeComboBoxValueChanged(FString Value, ESelectInfo
 
 
 
-	GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Upscale Mode save : %d"), static_cast<int32>(UpscaleMode)));
 	
 }
 
@@ -1475,7 +1348,6 @@ void UMenuInGame::OnDLSSModeComboBoxValueChanged(FString Value, ESelectInfo::Typ
 		//Get the DLSS Mode
 		UDLSSMode DLSSMode = GetDLSSModeFromDisplayName(Value);
 		SetDLSSMode(DLSSMode);
-		GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("Caca DLSS Mode: %s"), *Value));
 	
 }
 
@@ -1526,7 +1398,6 @@ void UMenuInGame::OnNISSharpnessSliderMouseEnd()
 		SaveGameInstance->CurrentNISMode = SaveGameInstance->CurrentNISMode;
 		SaveGameInstance->NISSharpness = Value;
 		UGameplayStatics::SaveGameToSlot(SaveGameInstance, TEXT("BlasterGraphicsSetting"), 0);
-		GEngine->AddOnScreenDebugMessage(-1, 25.f, FColor::Red, FString::Printf(TEXT("NISSharpness Saved: %f"), Value));
 	}
 }
 
@@ -1591,4 +1462,70 @@ void UMenuInGame::ShowGraphicSettingPanel(ESlateVisibility bShow)
 	}
 }
 
+UWidget* UMenuInGame::ActivePanel() const
+{
+	if (SettingPanel && SettingPanel->IsVisible()) return SettingPanel;
+	if (GraphicSettingPanel && GraphicSettingPanel->IsVisible()) return GraphicSettingPanel;
+	if (ContactMePanel && ContactMePanel->IsVisible()) return ContactMePanel;
+	if (CreditsPanel && CreditsPanel->IsVisible()) return CreditsPanel;
+	return MenuPanel;
+}
 
+void UMenuInGame::BuildNavigation(UWidget* Panel)
+{
+	if (Panel == SettingPanel)
+	{
+		AddRow({MouseSensitivitySlider});
+		AddRow({AimSensitivitySlider});
+		for (UWidget* Child : SettingBox->GetAllChildren())
+		{
+			if (auto* Row = Cast<UKeyMappingButton>(Child)) AddRow({Row->InputKey1});
+		}
+		UWidget* Back = GetWidgetFromName(TEXT("ReturnButton"));
+		AddRow({Back, ResetDefaultButton});
+		SetBackAction(Back, SettingButton);
+	}
+	else if (Panel == GraphicSettingPanel)
+	{
+		AddRow({QualityComboBox});
+		AddRow({DisplayModeComboBox});
+		AddRow({DisplayResolutionComboBox});
+		AddRow({DisplayMonitorComboBox});
+		AddRow({UpscalingModeComboBox});
+		AddRow({DLSSModeComboBox});
+		AddRow({NISModeComboBox});
+		AddRow({NISSharpnessSlider});
+		AddRow({DLSSFGCheckBox});
+		UWidget* Back = GetWidgetFromName(TEXT("ReturnFromGraphicSettingButton"));
+		AddRow({Back});
+		SetBackAction(Back, GraphicSettingButton);
+	}
+	else if (Panel == ContactMePanel)
+	{
+		AddRow({LinkedinLogoButton});
+		AddRow({GetWidgetFromName(TEXT("GitHubLogoButton"))});
+		UWidget* Back = GetWidgetFromName(TEXT("ReturnButton_1"));
+		AddRow({Back});
+		SetBackAction(Back, ContactMeButton);
+	}
+	else if (Panel == CreditsPanel)
+	{
+		AddRow({DeadghostInteractiveEpicGamesLogoButton});
+		AddRow({GetWidgetFromName(TEXT("AdiaEntertainmentEpicGamesLogoButton"))});
+		AddRow({GetWidgetFromName(TEXT("KyryloSibiriakovEpicGamesLogoButton"))});
+		AddRow({GetWidgetFromName(TEXT("MetahumansEpicGamesLogoButton")), GetWidgetFromName(TEXT("MixamoLogoButton"))});
+		UWidget* Back = GetWidgetFromName(TEXT("ReturnButton_2"));
+		AddRow({Back});
+		SetBackAction(Back, CreditsButton);
+	}
+	else
+	{
+		AddRow({ResumeButton});
+		AddRow({SettingButton});
+		AddRow({GraphicSettingButton});
+		AddRow({ContactMeButton});
+		AddRow({CreditsButton});
+		AddRow({ReturnMainMenuButton});
+		SetBackAction(ResumeButton);
+	}
+}

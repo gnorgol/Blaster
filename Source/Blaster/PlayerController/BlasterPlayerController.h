@@ -188,8 +188,6 @@ private:
 
 	bool bChatWidgetVisible = false;
 
-	bool bMenuInGameWidgetVisible = false;
-
 
 	UFUNCTION(Server, Reliable, WithValidation)
 	void ServerChangeState(ABlasterCharacter* BlasterCharacter);

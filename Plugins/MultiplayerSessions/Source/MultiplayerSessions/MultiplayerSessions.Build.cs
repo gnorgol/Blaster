@@ -33,6 +33,8 @@ public class MultiplayerSessions : ModuleRules
 				"Slate",
 				"SlateCore",
 				"CommonUI",
+				"CommonInput",
+				"InputCore",
 				"Steamworks"
 				// ... add other public dependencies that you statically link with here ...
 			}

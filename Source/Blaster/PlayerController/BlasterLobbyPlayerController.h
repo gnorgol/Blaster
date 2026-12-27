@@ -56,8 +56,6 @@ private:
 
 	bool bChatWidgetVisible = false;
 
-	bool bMenuInGameWidgetVisible = false;
-
 	UFUNCTION()
 	void OnChatMessageSent(const FText& Message, ETextCommit::Type CommitMethod);
 

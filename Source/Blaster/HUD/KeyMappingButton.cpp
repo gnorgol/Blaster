@@ -17,11 +17,6 @@
 #include <GameFramework/InputSettings.h>
 
 
-void UKeyMappingButton::NativeConstruct()
-{
-	UCommonActivatableWidget::ActivateWidget();
-}
-
 void UKeyMappingButton::SetKey(FInputChord SelectedKey)
 {
 	

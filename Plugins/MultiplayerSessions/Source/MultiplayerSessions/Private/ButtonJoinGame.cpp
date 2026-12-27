@@ -9,7 +9,6 @@ void UButtonJoinGame::NativeConstruct()
 {
 	Super::NativeConstruct();
 	JoinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::JoinGame);
-	UCommonActivatableWidget::ActivateWidget();
 }
 
 void UButtonJoinGame::JoinGame()

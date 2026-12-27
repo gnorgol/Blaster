@@ -421,8 +421,7 @@ void ABlasterPlayerController::ShowRetunToMainMenu()
 	}
 	if (MenuInGameWidget)
 	{
-		bMenuInGameWidgetVisible = !bMenuInGameWidgetVisible;
-		if (bMenuInGameWidgetVisible)
+		if (!MenuInGameWidget->IsInViewport())
 		{
 			MenuInGameWidget->MenuSetup();
 		}

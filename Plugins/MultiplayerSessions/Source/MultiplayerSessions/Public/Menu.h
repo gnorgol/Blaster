@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-#include <CommonActivatableWidget.h>
+#include "BlasterMenuScreen.h"
 #include "Interfaces/OnlineSessionInterface.h"
 #include <Components/CanvasPanel.h>
 #include <Components/TextBlock.h>
@@ -37,7 +37,7 @@ class UButtonJoinGame;
 class UVerticalBox;
 class FOnlineSessionSearchResult;
 UCLASS()
-class MULTIPLAYERSESSIONS_API UMenu : public UCommonActivatableWidget
+class MULTIPLAYERSESSIONS_API UMenu : public UBlasterMenuScreen
 {
 	GENERATED_BODY()
 public:
@@ -54,6 +54,8 @@ public:
 
 protected:
 	virtual bool Initialize() override;
+	virtual UWidget* ActivePanel() const override;
+	virtual void BuildNavigation(UWidget* Panel) override;
 	virtual void NativeDestruct() override;
 
 	// Callbacks for the custom delegates

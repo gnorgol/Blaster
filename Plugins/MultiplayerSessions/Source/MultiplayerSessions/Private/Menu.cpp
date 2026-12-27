@@ -135,7 +135,6 @@ bool UMenu::Initialize()
 		
 	}
 	UCommonActivatableWidget::ActivateWidget();
-	UCommonActivatableWidget::GetDesiredFocusTarget();
 	return true;
 }
 
@@ -204,6 +203,7 @@ void UMenu::OnFindSessions(const TArray<FOnlineSessionSearchResult>& SessionResu
 		GamesBox->AddChild(Row);
 	}
 
+	if (JoinMenuPanel->IsVisible()) RefreshNavigation();
 	InfoJoinText->SetText(GamesBox->HasAnyChildren() ? FText::GetEmpty() :
 		NSLOCTEXT("StartupMenu", "NoMatches", "No matches found. Try again or host a match."));
 }
@@ -425,4 +425,43 @@ void UMenu::MenuTeardown()
 	PlayerController->bShowMouseCursor = false;
 }
 
+UWidget* UMenu::ActivePanel() const
+{
+	if (CreateMenuPanel && CreateMenuPanel->IsVisible()) return CreateMenuPanel;
+	if (JoinMenuPanel && JoinMenuPanel->IsVisible()) return JoinMenuPanel;
+	return MainMenuPanel;
+}
 
+void UMenu::BuildNavigation(UWidget* Panel)
+{
+	if (Panel == CreateMenuPanel)
+	{
+		AddRow({GetWidgetFromName(TEXT("AnalogSlider_256"))});
+		AddRow({GetWidgetFromName(TEXT("FreeForAllCheckBox")), GetWidgetFromName(TEXT("TeamDeathmatchCheckBox"))});
+		AddRow({GetWidgetFromName(TEXT("HangarCheckBox")), GetWidgetFromName(TEXT("HighriseCheckBox"))});
+		AddRow({FillBotsCheckBox});
+		AddRow({BotEasyCheckBox, BotNormalCheckBox, BotHardCheckBox});
+		UWidget* Back = GetWidgetFromName(TEXT("ReturnMainMenuButton_1"));
+		AddRow({Back, CreateButton});
+		AddRow({GetWidgetFromName(TEXT("QuitButton_2"))});
+		SetBackAction(Back, HostButton);
+	}
+	else if (Panel == JoinMenuPanel)
+	{
+		MinimumWidth = 1640.f;
+		for (UWidget* Child : GamesBox->GetAllChildren())
+		{
+			if (auto* Row = Cast<UButtonJoinGame>(Child)) AddRow({Row->JoinButton});
+		}
+		UWidget* Back = GetWidgetFromName(TEXT("ReturnMainMenuButton"));
+		AddRow({Back});
+		AddRow({GetWidgetFromName(TEXT("QuitButton_1"))});
+		SetBackAction(Back, JoinButton);
+	}
+	else
+	{
+		AddRow({HostButton});
+		AddRow({JoinButton});
+		AddRow({GetWidgetFromName(TEXT("QuitButton"))});
+	}
+}
