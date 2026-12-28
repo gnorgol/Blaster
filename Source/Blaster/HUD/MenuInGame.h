@@ -13,6 +13,8 @@
 #include "UpscaleMode.h"
 #include "DLSSLibrary.h"
 #include "NISLibrary.h"
+#include "StreamlineLibraryDLSSG.h"
+#include "StreamlineLibraryReflex.h"
 #include "MenuInGame.generated.h"
 
 
@@ -85,7 +87,6 @@ protected:
 
 private:
 
-	EUpscaleMode CurrentUpscaleMode;
 	UPROPERTY(meta = (BindWidget))
 		 UButton* ReturnMainMenuButton;
 
@@ -107,13 +108,15 @@ private:
 		UTextBlock* ValueMouseSensitivityText;
 	UPROPERTY(meta = (BindWidget))
 		UTextBlock* ValueAimSensitivityText;
-	UPROPERTY(meta = (BindWidget))
-		UCheckBox* DLSSFGCheckBox;
 		
 
 
 	UPROPERTY(meta = (BindWidget))
 	USlider* NISSharpnessSlider;
+	UPROPERTY(meta = (BindWidget))
+	USlider* NISResolutionSlider;
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* NISResolutionValue;
 
 	UPROPERTY(meta = (BindWidget))
 	UTextBlock* ValueNISSharpnessText;
@@ -147,20 +150,52 @@ private:
 		void OnDisplayResolutionComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType);
 	UFUNCTION()
 		void OnDisplayMonitorComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType);
-	UFUNCTION()
-		void OnUpscalingModeComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType);
-	UFUNCTION()
-		void OnDLSSModeComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType);
-	UFUNCTION()
-		void OnNISModeComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType);
-	UFUNCTION()
-		void OnNISSharpnessSliderValueChanged(float Value);
-	//Event end NIS sharpness slider Mouse
-	UFUNCTION()
-		void OnNISSharpnessSliderMouseEnd();
-	UFUNCTION()
-		void OnDLSSFGCheckBoxChanged(bool bIsChecked);
+	UPROPERTY(Transient)
+	TObjectPtr<class USaveGraphicsSetting> Graphics;
+	TArray<EUpscaleMode> Upscalers;
+	TArray<UDLSSMode> DLSSModes;
+	TArray<UNISMode> NISModes;
+	TArray<EStreamlineDLSSGMode> GenerationModes;
+	TArray<EStreamlineReflexMode> ReflexModes;
+	bool bUpdatingGraphics = false;
+	bool bSlidersDirty = false;
 
+	void PopulateNvidiaSettings();
+	void UpdateNvidiaRows();
+	void UpdateRayTracingRows();
+	void UpdateSliderLabels();
+
+	UFUNCTION()
+	void OnRayTracingSelection(FString Value, ESelectInfo::Type SelectionType);
+	UFUNCTION()
+	void OnNvidiaSelection(FString Value, ESelectInfo::Type SelectionType);
+	UFUNCTION()
+	void OnGraphicsSlider(float Value);
+	UFUNCTION()
+	void SaveGraphicsSliders();
+
+	UPROPERTY(meta = (BindWidget))
+	UComboBoxString* RayTracingComboBox;
+	UPROPERTY(meta = (BindWidget))
+	UComboBoxString* RayLightingComboBox;
+	UPROPERTY(meta = (BindWidget))
+	UComboBoxString* FrameGenerationComboBox;
+	UPROPERTY(meta = (BindWidget))
+	UComboBoxString* DLSSPresetComboBox;
+	UPROPERTY(meta = (BindWidget))
+	UComboBoxString* ReconstructionComboBox;
+	UPROPERTY(meta = (BindWidget))
+	UComboBoxString* ReflexComboBox;
+	UPROPERTY(meta = (BindWidget))
+	UComboBoxString* VibranceComboBox;
+	UPROPERTY(meta = (BindWidget))
+	USlider* VibranceIntensitySlider;
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* VibranceIntensityValue;
+	UPROPERTY(meta = (BindWidget))
+	USlider* VibranceSaturationSlider;
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* VibranceSaturationValue;
 
 	UPROPERTY()
 		UMultiplayerSessionsSubsystem* MultiplayerSessionsSubsystem;
@@ -222,30 +257,14 @@ private:
 
 	bool IsWindowOnMonitor(FVector2D WindowPosition, FMonitorInfo MonitorInfo);
 
-	void SetUpscaleDefault();
-	void SetUpscaleDLSS();
-	void SetUpscaleNIS();
-
-	void SetDLSSMode(UDLSSMode DLSSMode);
-
 	void ShowDLSSModeBox(bool bShow);
 	void ShowNISModeBox(bool bShow);
 
-	void SetWarningText(FString WarningText);
-
 	FString GetDisplayNameForDLSSMode(UDLSSMode DLSSMode);
-
-	UDLSSMode GetDLSSModeFromDisplayName(FString DisplayName);
 
 	FString GetDisplayNameForNISMode(UNISMode NISMode);
 
-	UNISMode GetNISModeFromDisplayName(FString DisplayName);
-
 	FString GetDisplayNameForUpscaleMode(EUpscaleMode UpscaleMode);
-
-	EUpscaleMode GetUpscaleModeFromDisplayName(FString DisplayName);
-
-	TArray<EUpscaleMode> GetUpscaleModes();
 
 
 	//Text DlssMode
@@ -270,12 +289,4 @@ private:
 	const FString UpscaleDefaultText = NSLOCTEXT("Upscale", "UpscaleDefault", "Default").ToString();
 	const FString UpscaleDLSSText = NSLOCTEXT("Upscale", "UpscaleDLSS", "DLSS").ToString();
 	const FString UpscaleNISText = NSLOCTEXT("Upscale", "UpscaleNIS", "Image Scaling").ToString();
-
-	//Text warning
-	const FString DLSSWarningText = NSLOCTEXT("Warning", "DLSSWarning", "DLSS is not supported on this hardware").ToString();
-	const FString NISWarningText = NSLOCTEXT("Warning", "NISWarning", "NIS is not supported on this hardware").ToString();
-
-	
-
-
 };

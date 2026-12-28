@@ -20,6 +20,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual FTransform GetImpactTransform() const override;
 
 	UFUNCTION()
 	void OnBouce(const FHitResult& ImpactResult, const FVector& ImpactVelocity);

@@ -49,6 +49,7 @@ protected:
 	void StartDestroyTimer();
 	void DestroyTimerFinished();
 	void ExplodeDamage();
+	virtual FTransform GetImpactTransform() const { return GetActorTransform(); }
 
 	UFUNCTION()
 	virtual void OnHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
@@ -86,7 +87,8 @@ protected:
 		UNiagaraSystem* TrailSystem;
 
 	
-		UNiagaraComponent* TrailSystemComponent;
+	UPROPERTY(Transient)
+	TObjectPtr<UNiagaraComponent> TrailSystemComponent;
 
 	void SpawnTrailSystem();
 

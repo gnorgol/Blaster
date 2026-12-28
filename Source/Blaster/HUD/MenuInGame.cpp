@@ -126,31 +126,20 @@ void UMenuInGame::BindGraphicUIEvents()
 	{
 		DisplayMonitorComboBox->OnSelectionChanged.AddDynamic(this, &UMenuInGame::OnDisplayMonitorComboBoxValueChanged);
 	}
-	if (UpscalingModeComboBox && !UpscalingModeComboBox->OnSelectionChanged.IsBound())
+	for (UComboBoxString* Combo : {RayTracingComboBox, RayLightingComboBox})
 	{
-		UpscalingModeComboBox->OnSelectionChanged.AddDynamic(this, &UMenuInGame::OnUpscalingModeComboBoxValueChanged);
+		Combo->OnSelectionChanged.AddUniqueDynamic(this, &ThisClass::OnRayTracingSelection);
 	}
-	if (DLSSModeComboBox && !DLSSModeComboBox->OnSelectionChanged.IsBound())
+	for (UComboBoxString* Combo : {UpscalingModeComboBox, DLSSModeComboBox, NISModeComboBox, FrameGenerationComboBox,
+		ReflexComboBox, DLSSPresetComboBox, ReconstructionComboBox, VibranceComboBox})
 	{
-		DLSSModeComboBox->OnSelectionChanged.AddDynamic(this, &UMenuInGame::OnDLSSModeComboBoxValueChanged);
+		Combo->OnSelectionChanged.AddUniqueDynamic(this, &ThisClass::OnNvidiaSelection);
 	}
-	if (NISModeComboBox && !NISModeComboBox->OnSelectionChanged.IsBound())
+	for (USlider* Slider : {NISSharpnessSlider, NISResolutionSlider, VibranceIntensitySlider, VibranceSaturationSlider})
 	{
-		NISModeComboBox->OnSelectionChanged.AddDynamic(this, &UMenuInGame::OnNISModeComboBoxValueChanged);
+		Slider->OnValueChanged.AddUniqueDynamic(this, &ThisClass::OnGraphicsSlider);
+		Slider->OnMouseCaptureEnd.AddUniqueDynamic(this, &ThisClass::SaveGraphicsSliders);
 	}
-	if (NISSharpnessSlider && !NISSharpnessSlider->OnValueChanged.IsBound())
-	{
-		NISSharpnessSlider->OnValueChanged.AddDynamic(this, &UMenuInGame::OnNISSharpnessSliderValueChanged);
-	}
-	if (NISSharpnessSlider && !NISSharpnessSlider->OnMouseCaptureEnd.IsBound())
-	{
-		NISSharpnessSlider->OnMouseCaptureEnd.AddDynamic(this, &UMenuInGame::OnNISSharpnessSliderMouseEnd);
-	}
-	if (DLSSFGCheckBox && !DLSSFGCheckBox->OnCheckStateChanged.IsBound())
-	{
-		DLSSFGCheckBox->OnCheckStateChanged.AddDynamic(this, &UMenuInGame::OnDLSSFGCheckBoxChanged);
-	}
-
 }
 
 void UMenuInGame::UnbindGraphicUIEvents()
@@ -171,29 +160,20 @@ void UMenuInGame::UnbindGraphicUIEvents()
 	{
 		DisplayMonitorComboBox->OnSelectionChanged.RemoveDynamic(this, &UMenuInGame::OnDisplayMonitorComboBoxValueChanged);
 	}
-	if (UpscalingModeComboBox && UpscalingModeComboBox->OnSelectionChanged.IsBound())
+	SaveGraphicsSliders();
+	for (UComboBoxString* Combo : {RayTracingComboBox, RayLightingComboBox})
 	{
-		UpscalingModeComboBox->OnSelectionChanged.RemoveDynamic(this, &UMenuInGame::OnUpscalingModeComboBoxValueChanged);
+		Combo->OnSelectionChanged.RemoveDynamic(this, &ThisClass::OnRayTracingSelection);
 	}
-	if (DLSSModeComboBox && DLSSModeComboBox->OnSelectionChanged.IsBound())
+	for (UComboBoxString* Combo : {UpscalingModeComboBox, DLSSModeComboBox, NISModeComboBox, FrameGenerationComboBox,
+		ReflexComboBox, DLSSPresetComboBox, ReconstructionComboBox, VibranceComboBox})
 	{
-		DLSSModeComboBox->OnSelectionChanged.RemoveDynamic(this, &UMenuInGame::OnDLSSModeComboBoxValueChanged);
+		Combo->OnSelectionChanged.RemoveDynamic(this, &ThisClass::OnNvidiaSelection);
 	}
-	if (NISModeComboBox && NISModeComboBox->OnSelectionChanged.IsBound())
+	for (USlider* Slider : {NISSharpnessSlider, NISResolutionSlider, VibranceIntensitySlider, VibranceSaturationSlider})
 	{
-		NISModeComboBox->OnSelectionChanged.RemoveDynamic(this, &UMenuInGame::OnNISModeComboBoxValueChanged);
-	}
-	if (NISSharpnessSlider && NISSharpnessSlider->OnValueChanged.IsBound())
-	{
-		NISSharpnessSlider->OnValueChanged.RemoveDynamic(this, &UMenuInGame::OnNISSharpnessSliderValueChanged);
-	}
-	if (NISSharpnessSlider && NISSharpnessSlider->OnMouseCaptureEnd.IsBound())
-	{
-		NISSharpnessSlider->OnMouseCaptureEnd.RemoveDynamic(this, &UMenuInGame::OnNISSharpnessSliderMouseEnd);
-	}
-	if (DLSSFGCheckBox && DLSSFGCheckBox->OnCheckStateChanged.IsBound())
-	{
-		DLSSFGCheckBox->OnCheckStateChanged.RemoveDynamic(this, &UMenuInGame::OnDLSSFGCheckBoxChanged);
+		Slider->OnValueChanged.RemoveDynamic(this, &ThisClass::OnGraphicsSlider);
+		Slider->OnMouseCaptureEnd.RemoveDynamic(this, &ThisClass::SaveGraphicsSliders);
 	}
 }
 
@@ -510,180 +490,7 @@ void UMenuInGame::GraphicSettingButtonClicked()
 
 		//}
 	}
-	//Set Upscaling Mode
-	
-	//Set DLSS Mode
-	if (DLSSModeComboBox)
-	{
-
-			TArray<UDLSSMode> DLSSModes = UDLSSLibrary::GetSupportedDLSSModes();
-
-			UDLSSMode CurrentDLSSMode = UDLSSLibrary::GetDLSSMode();
-
-
-			DLSSModeComboBox->ClearOptions();
-			for (UDLSSMode DLSSMode : DLSSModes)
-			{
-					
-				FString DLSSModeName = GetDisplayNameForDLSSMode(DLSSMode);
-				DLSSModeComboBox->AddOption(DLSSModeName);
-
-				if (DLSSMode == CurrentDLSSMode)
-				{
-					DLSSModeComboBox->SetSelectedOption(DLSSModeName);
-				}
-				
-			}
-		
-	}
-
-	//Set NIS Mode
-	if (NISModeComboBox)
-	{
-		TArray<UNISMode> NISModes = UNISLibrary::GetSupportedNISModes();
-
-		TArray<UNISMode> CurrentNISMode = UNISLibrary::GetSupportedNISModes();
-		NISModeComboBox->ClearOptions();
-		UNISMode DefaultNISMode = UNISLibrary::GetDefaultNISMode();
-
-		//for (int32 Index = 0; Index < NISModes.Num() - 1; Index++) // -1 to remove the Custom mode
-		//{
-		//	UNISMode NISMode = NISModes[Index];
-
-		//	//FString NISModeName = EnumPtr->GetDisplayNameTextByIndex(static_cast<int32>(NISMode)).ToString();
-		//	//FString NISModeName = EnumPtr->GetDisplayNameTextByValue(static_cast<int64>(NISMode)).ToString();
-		//	FText NISModeNameText;
-		//	TEnumAsByte<UNISMode> EnumVar = NISMode;
-		//	UEnum::GetDisplayValueAsText(EnumVar, NISModeNameText);
-		//	FString NISModeName = NISModeNameText.ToString();
-		//		
-		//	NISModeComboBox->AddOption(NISModeName);
-		//	if (NISMode == DefaultNISMode)
-		//	{
-		//		NISModeComboBox->SetSelectedOption(NISModeName);
-		//	}
-		//	
-		//}
-		for (UNISMode NISMode : NISModes)
-		{
-			if (NISMode == UNISMode::Custom)
-			{
-				break;
-
-			}
-			FString NISModeName = GetDisplayNameForNISMode(NISMode);
-			NISModeComboBox->AddOption(NISModeName);
-			if (NISMode == DefaultNISMode)
-			{
-				NISModeComboBox->SetSelectedOption(NISModeName);
-			}
-		}
-
-		USaveGraphicsSetting* SaveGameInstance = Cast<USaveGraphicsSetting>(UGameplayStatics::LoadGameFromSlot(TEXT("BlasterGraphicsSetting"), 0));
-		if (SaveGameInstance && SaveGameInstance->CurrentNISMode != UNISMode::Custom)
-		{
-			UNISMode SaveNISMode = SaveGameInstance->CurrentNISMode;
-            //FString SaveNISModeString = EnumPtr->GetDisplayNameTextByValue(static_cast<int64>(SaveNISMode)).ToString();
-			FString SaveNISModeString = GetDisplayNameForNISMode(SaveNISMode);
-            NISModeComboBox->SetSelectedOption(SaveNISModeString);
-			float NISSharpness = SaveGameInstance->NISSharpness;
-			if (NISSharpnessSlider)
-			{
-				NISSharpnessSlider->SetValue(NISSharpness);
-			}
-			if (ValueNISSharpnessText)
-			{
-				ValueNISSharpnessText->SetText(FText::AsNumber(NISSharpness));
-			}
-
-		}
-
-	}
-	//Set DLSS Frame Generation
-	if (NvidiaFrameGenerationBox && UStreamlineLibraryDLSSG::IsDLSSGSupported())
-	{
-		bool bDLSSGEnabled = UStreamlineLibraryDLSSG::GetDLSSGMode() != EStreamlineDLSSGMode::Off;
-		DLSSFGCheckBox->SetIsChecked(bDLSSGEnabled);
-		NvidiaFrameGenerationBox->SetVisibility(ESlateVisibility::Visible);
-
-	}
-	else
-	{
-		NvidiaFrameGenerationBox->SetVisibility(ESlateVisibility::Collapsed);
-	}
-	if (UpscalingModeComboBox)
-	{
-		TArray<EUpscaleMode> UpscaleModes = GetUpscaleModes();
-
-		if (UpscalingModeComboBox->GetOptionCount() == 0)
-		{
-			for (EUpscaleMode UpscaleMode : UpscaleModes)
-			{
-				if (UpscaleMode == EUpscaleMode::EUM_Max)
-				{
-					break;
-				}
-				FString UpscaleModeName = GetDisplayNameForUpscaleMode(UpscaleMode);
-				UpscalingModeComboBox->AddOption(UpscaleModeName);
-
-			}
-
-		}
-		USaveGraphicsSetting* SaveGameInstance = Cast<USaveGraphicsSetting>(UGameplayStatics::LoadGameFromSlot(TEXT("BlasterGraphicsSetting"), 0));
-		if (SaveGameInstance)
-		{
-
-			CurrentUpscaleMode = SaveGameInstance->CurrentUpscaleMode;
-			FString CurrentUpscaleModeString = GetDisplayNameForUpscaleMode(CurrentUpscaleMode);
-			UpscalingModeComboBox->SetSelectedOption(CurrentUpscaleModeString);
-		}
-		else
-		{
-			CurrentUpscaleMode = EUpscaleMode::EUM_Default;
-			FString CurrentUpscaleModeString = GetDisplayNameForUpscaleMode(CurrentUpscaleMode);
-			UpscalingModeComboBox->SetSelectedOption(CurrentUpscaleModeString);
-		}
-		switch (CurrentUpscaleMode)
-		{
-		case EUpscaleMode::EUM_Default:
-			SetUpscaleDefault();
-			ShowDLSSModeBox(false);
-			ShowNISModeBox(false);
-			break;
-		case EUpscaleMode::EUM_DLSS:
-			SetUpscaleDLSS();
-			if (UDLSSLibrary::IsDLSSSupported())
-			{
-				ShowDLSSModeBox(true);
-			}
-			else
-			{
-				SetWarningText(DLSSWarningText);
-			}
-			ShowNISModeBox(false);
-			break;
-		case EUpscaleMode::EUM_ImageScaling:
-			SetUpscaleNIS();
-			ShowDLSSModeBox(false);
-			if (UNISLibrary::IsNISSupported())
-			{
-				ShowNISModeBox(true);
-			}
-			else
-			{
-				SetWarningText(NISWarningText);
-			}
-			break;
-		default:
-			break;
-		}
-
-
-	}
-
-	//Set focus on the quality combobox
-
-
+	PopulateNvidiaSettings();
 	BindGraphicUIEvents();
 
 }
@@ -833,6 +640,11 @@ void UMenuInGame::OnQualityComboBoxValueChanged(FString Value, ESelectInfo::Type
 		UGameUserSettings* Settings = UGameUserSettings::GetGameUserSettings();
 		Settings->ScalabilityQuality.SetFromSingleQualityLevel(Quality);
 		Settings->ApplySettings(true);
+		if (Graphics)
+		{
+			Graphics->ApplyUpscaling(GetWorld());
+			UpdateRayTracingRows();
+		}
 	}
 }
 
@@ -855,6 +667,7 @@ void UMenuInGame::OnDisplayModeComboBoxValueChanged(FString Value, ESelectInfo::
 	Settings->ApplyResolutionSettings(false);
 	Settings->ApplySettings(false);
 	UpdateDisplayResolutionComboBox();
+	if (Graphics) Graphics->ApplyUpscaling(GetWorld());
 }
 
 bool UMenuInGame::IsWindowOnMonitor(FVector2D WindowPosition, FMonitorInfo MonitorInfo)
@@ -862,96 +675,6 @@ bool UMenuInGame::IsWindowOnMonitor(FVector2D WindowPosition, FMonitorInfo Monit
 	// Assurez-vous que le point est à l'intérieur de la zone de travail du moniteur, inclusivement
 	return WindowPosition.X >= MonitorInfo.WorkArea.Left && WindowPosition.X < MonitorInfo.WorkArea.Right &&
 		WindowPosition.Y >= MonitorInfo.WorkArea.Top && WindowPosition.Y < MonitorInfo.WorkArea.Bottom;
-}
-
-void UMenuInGame::SetUpscaleDefault()
-{
-	//Set dlss mode to off
-	if (DLSSModeComboBox)
-	{
-		DLSSModeComboBox->SetIsEnabled(false);
-	}
-	SetDLSSMode(UDLSSMode::Off);
-	UNISLibrary::SetNISMode(UNISMode::Off);
-	UNISLibrary::SetNISSharpness(0.0f);
-	//execute console command r.ScreenPercentage = 100
-	if (GEngine)
-	{
-		GEngine->Exec(GetWorld(), TEXT("r.ScreenPercentage 100"));
-	}
-}
-
-void UMenuInGame::SetUpscaleDLSS()
-{
-	//Set dlss mode to auto
-	if (DLSSModeComboBox)
-	{
-		DLSSModeComboBox->SetIsEnabled(true);
-	}
-	//Cuurent DLSS Mode
-	FString CurrentDLSSModeString = DLSSModeComboBox->GetSelectedOption();
-	UDLSSMode CurrentDLSSMode = GetDLSSModeFromDisplayName(CurrentDLSSModeString);
-	SetDLSSMode(CurrentDLSSMode);
-	
-	UNISLibrary::SetNISMode(UNISMode::Off);
-	UNISLibrary::SetNISSharpness(0.0f);
-
-	//Set Anti Aliasing to TSR r.AntiAliasingMethod 4
-	if (GEngine)
-	{
-		GEngine->Exec(GetWorld(), TEXT("r.AntiAliasingMethod 4"));
-	}
-	
-
-}
-void UMenuInGame::SetUpscaleNIS()
-{
-	//Set dlss mode to offv
-	if (DLSSModeComboBox)
-	{
-		DLSSModeComboBox->SetIsEnabled(false);
-	}
-	SetDLSSMode(UDLSSMode::Off);
-	//TO DO Get current upscale mode NIS
-	
-
-	UNISLibrary::SetNISMode(UNISMode::Balanced);
-	UNISLibrary::SetNISSharpness(0.0f);
-	//execute console command r.ScreenPercentage = 100
-	if (GEngine)
-	{
-		GEngine->Exec(GetWorld(), TEXT("r.ScreenPercentage 100"));
-	}
-
-}
-
-
-
-void UMenuInGame::SetDLSSMode(UDLSSMode DLSSMode)
-{
-	bool isDLSSModeEnabled = DLSSMode != UDLSSMode::Off;
-	bool isDLSSModeSupported;
-	float OptimalScreenPercentage;
-	bool bIsFixedScreenPercentage;
-	float MinScreenPercentage;
-	float MaxScreenPercentage;
-	float OptimalSharpness;
-	FVector2D WindowSize = GEngine->GameViewport->GetWindow()->GetClientSizeInScreen();
-
-
-	UDLSSLibrary::EnableDLSS(isDLSSModeEnabled);
-	UDLSSLibrary::GetDLSSModeInformation(DLSSMode, WindowSize, isDLSSModeSupported , OptimalScreenPercentage, bIsFixedScreenPercentage, MinScreenPercentage, MaxScreenPercentage, OptimalSharpness);
-	
-	UDLSSLibrary::SetDLSSMode(this, DLSSMode);
-	//build string r.ScreenPercentage = optimalScreenPercentage
-	FString CommandeScreenPercentageString = FString::Printf(TEXT("r.ScreenPercentage = %f"), OptimalScreenPercentage);
-	//Execute console command
-	if (GEngine)
-	{
-		GEngine->Exec(GetWorld(), *CommandeScreenPercentageString);
-	}	
-
-
 }
 
 void UMenuInGame::ShowDLSSModeBox(bool bShow)
@@ -971,14 +694,6 @@ void UMenuInGame::ShowNISModeBox(bool bShow)
 	if (NISSharpnessBox)
 	{
 		NISSharpnessBox->SetVisibility(bShow ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	}
-}
-
-void UMenuInGame::SetWarningText(FString WarningText)
-{
-	if (UpscalingModeWarningText)
-	{
-		UpscalingModeWarningText->SetText(FText::FromString(WarningText));
 	}
 }
 
@@ -1016,46 +731,6 @@ FString UMenuInGame::GetDisplayNameForDLSSMode(UDLSSMode DLSSMode)
 	}
 }
 
-UDLSSMode UMenuInGame::GetDLSSModeFromDisplayName(FString DisplayName)
-{
-	if (DisplayName == DLSSOffText)
-	{
-		return UDLSSMode::Off;
-	}
-	else if (DisplayName == DLSSAutoText)
-	{
-		return UDLSSMode::Auto;
-	}
-	else if (DisplayName == DLSSDLAAText)
-	{
-		return UDLSSMode::DLAA;
-	}
-	else if (DisplayName == DLSSUltraQualityText)
-	{
-		return UDLSSMode::UltraQuality;
-	}
-	else if (DisplayName == DLSSQualityText)
-	{
-		return UDLSSMode::Quality;
-	}
-	else if (DisplayName == DLSSBalancedText)
-	{
-		return UDLSSMode::Balanced;
-	}
-	else if (DisplayName == DLSSPerformanceText)
-	{
-		return UDLSSMode::Performance;
-	}
-	else if (DisplayName == DLSSUltraPerformanceText)
-	{
-		return UDLSSMode::UltraPerformance;
-	}
-	else
-	{
-		return UDLSSMode::Off;
-	}
-}
-
 FString UMenuInGame::GetDisplayNameForNISMode(UNISMode NISMode)
 {
 	switch (NISMode)
@@ -1084,38 +759,6 @@ FString UMenuInGame::GetDisplayNameForNISMode(UNISMode NISMode)
 	}
 }
 
-UNISMode UMenuInGame::GetNISModeFromDisplayName(FString DisplayName)
-{
-	if (DisplayName == NISOffText)
-	{
-		return UNISMode::Off;
-	}
-	else if (DisplayName == NISUltraQualityText)
-	{
-		return UNISMode::UltraQuality;
-	}
-	else if (DisplayName == NISQualityText)
-	{
-		return UNISMode::Quality;
-	}
-	else if (DisplayName == NISBalancedText)
-	{
-		return UNISMode::Balanced;
-	}
-	else if (DisplayName == NISPerformanceText)
-	{
-		return UNISMode::Performance;
-	}
-	else if (DisplayName == NISCustomText)
-	{
-		return UNISMode::Custom;
-	}
-	else
-	{
-		return UNISMode::Off;
-	}
-}
-
 FString UMenuInGame::GetDisplayNameForUpscaleMode(EUpscaleMode UpscaleMode)
 {
 	switch (UpscaleMode)
@@ -1138,48 +781,6 @@ FString UMenuInGame::GetDisplayNameForUpscaleMode(EUpscaleMode UpscaleMode)
 	}
 }
 
-EUpscaleMode UMenuInGame::GetUpscaleModeFromDisplayName(FString DisplayName)
-{
-	if (DisplayName == UpscaleDefaultText)
-	{
-		return EUpscaleMode::EUM_Default;
-	}
-	else if (DisplayName == UpscaleDLSSText)
-	{
-		return EUpscaleMode::EUM_DLSS;
-	}
-	else if (DisplayName == UpscaleNISText)
-	{
-		return EUpscaleMode::EUM_ImageScaling;
-	}
-	else if (DisplayName == TEXT("Max"))
-	{
-		return EUpscaleMode::EUM_Max;
-	}
-	else
-	{
-		return EUpscaleMode::EUM_Default;
-	}
-}
-
-TArray<EUpscaleMode> UMenuInGame::GetUpscaleModes()
-{
-	TArray<EUpscaleMode> UpscaleModes;
-	const UEnum* Enum = StaticEnum<EUpscaleMode>();
-
-	for (int i = 0; i < Enum->NumEnums() -1 ; i++) // -1 to remove the Max value
-	{
-		EUpscaleMode UpscaleMode = (EUpscaleMode)Enum->GetValueByIndex(i);
-		UpscaleModes.Add(UpscaleMode);
-	}
-
-	return UpscaleModes;
-}
-
-
-
-
-
 void UMenuInGame::OnDisplayResolutionComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType)
 {
 
@@ -1195,6 +796,7 @@ void UMenuInGame::OnDisplayResolutionComboBoxValueChanged(FString Value, ESelect
 			FIntPoint Resolution = FIntPoint(X, Y);
 			GameUserSettings->SetScreenResolution(Resolution);
 			GameUserSettings->ApplyResolutionSettings(false);
+			if (Graphics) Graphics->ApplyUpscaling(GetWorld());
 		}
 	
 }
@@ -1278,134 +880,277 @@ void UMenuInGame::OnDisplayMonitorComboBoxValueChanged(FString Value, ESelectInf
 	
 }
 
-void UMenuInGame::OnUpscalingModeComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType)
+namespace
 {
-	EUpscaleMode UpscaleMode = GetUpscaleModeFromDisplayName(Value);
-	//Find the enum value
-	SetWarningText("");
-	switch (UpscaleMode)
+	constexpr int32 DLSSPresets[] = {0, 11, 13, 12};
+
+	FString GenerationName(EStreamlineDLSSGMode Mode)
 	{
-	case EUpscaleMode::EUM_Default:
-		SetUpscaleDefault();
-		ShowDLSSModeBox(false);
-		ShowNISModeBox(false);
-		break;
-	case EUpscaleMode::EUM_DLSS:
-		SetUpscaleDLSS();
-		if (UDLSSLibrary::IsDLSSSupported())
+		switch (Mode)
 		{
-			ShowDLSSModeBox(true);
+		case EStreamlineDLSSGMode::Auto: return TEXT("Auto");
+		case EStreamlineDLSSGMode::OnDynamic: return NSLOCTEXT("BlasterNvidia", "Dynamic", "Dynamic").ToString();
+		case EStreamlineDLSSGMode::On2X: return TEXT("2x");
+		case EStreamlineDLSSGMode::On3X: return TEXT("3x");
+		case EStreamlineDLSSGMode::On4X: return TEXT("4x");
+		case EStreamlineDLSSGMode::On5X: return TEXT("5x");
+		case EStreamlineDLSSGMode::On6X: return TEXT("6x");
+		default: return NSLOCTEXT("BlasterNvidia", "Off", "Off").ToString();
 		}
-		else
-		{
-			SetWarningText(DLSSWarningText);
-		}
-		ShowNISModeBox(false);
-		break;
-	case EUpscaleMode::EUM_ImageScaling:
-		SetUpscaleNIS();
-		ShowDLSSModeBox(false);
-		if (UNISLibrary::IsNISSupported())
-		{
-			ShowNISModeBox(true);
-		}
-		else
-		{
-			SetWarningText(NISWarningText);
-		}
-		
-		break;
-	default:
-		break;
 	}
-	//Save the upscale mode
-	USaveGraphicsSetting* LoadGameInstance = Cast<USaveGraphicsSetting>(UGameplayStatics::LoadGameFromSlot(TEXT("BlasterGraphicsSetting"), 0));
-	
-	if (LoadGameInstance && LoadGameInstance->CurrentNISMode != UNISMode::Custom)
+}
+
+void UMenuInGame::PopulateNvidiaSettings()
+{
+	Graphics = USaveGraphicsSetting::Load();
+	const FString Off = NSLOCTEXT("BlasterNvidia", "Off", "Off").ToString();
+	const FString On = NSLOCTEXT("BlasterNvidia", "On", "On").ToString();
+
+	Upscalers = {EUpscaleMode::EUM_Default};
+	if (UDLSSLibrary::IsDLSSSupported()) Upscalers.Add(EUpscaleMode::EUM_DLSS);
+	if (UNISLibrary::IsNISSupported()) Upscalers.Add(EUpscaleMode::EUM_ImageScaling);
+	UpscalingModeComboBox->ClearOptions();
+	for (auto Mode : Upscalers) UpscalingModeComboBox->AddOption(GetDisplayNameForUpscaleMode(Mode));
+	UpscalingModeComboBox->SetSelectedIndex(Upscalers.IndexOfByKey(Graphics->CurrentUpscaleMode));
+
+	DLSSModes = UDLSSLibrary::GetSupportedDLSSModes();
+	DLSSModes.Remove(UDLSSMode::Off);
+	DLSSModes.Remove(UDLSSMode::Auto);
+	if (UDLSSLibrary::IsDLSSSupported()) DLSSModes.Insert(UDLSSMode::Auto, 0);
+	DLSSModeComboBox->ClearOptions();
+	for (auto Mode : DLSSModes) DLSSModeComboBox->AddOption(GetDisplayNameForDLSSMode(Mode));
+	DLSSModeComboBox->SetSelectedIndex(DLSSModes.IndexOfByKey(Graphics->SuperResolution));
+
+	NISModes = UNISLibrary::GetSupportedNISModes();
+	NISModes.Remove(UNISMode::Off);
+	NISModeComboBox->ClearOptions();
+	for (auto Mode : NISModes) NISModeComboBox->AddOption(GetDisplayNameForNISMode(Mode));
+	NISModeComboBox->SetSelectedIndex(NISModes.IndexOfByKey(Graphics->CurrentNISMode));
+
+	GenerationModes = UStreamlineLibraryDLSSG::GetSupportedDLSSGModes();
+	FrameGenerationComboBox->ClearOptions();
+	for (auto Mode : GenerationModes) FrameGenerationComboBox->AddOption(GenerationName(Mode));
+	FrameGenerationComboBox->SetSelectedIndex(GenerationModes.IndexOfByKey(Graphics->FrameGeneration));
+	NvidiaFrameGenerationBox->SetVisibility(GenerationModes.Num() > 1 && USaveGraphicsSetting::CanGenerateFrames()
+		? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+
+	ReflexComboBox->GetParent()->SetVisibility(UStreamlineLibraryReflex::IsReflexSupported() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	DLSSPresetComboBox->ClearOptions();
+	DLSSPresetComboBox->AddOption(NSLOCTEXT("BlasterDLSSModel", "Automatic", "Automatic (recommended)").ToString());
+	DLSSPresetComboBox->AddOption(NSLOCTEXT("BlasterDLSSModel", "Quality", "Quality, Balanced and DLAA (K)").ToString());
+	DLSSPresetComboBox->AddOption(NSLOCTEXT("BlasterDLSSModel", "Performance", "Performance (M)").ToString());
+	DLSSPresetComboBox->AddOption(NSLOCTEXT("BlasterDLSSModel", "Ultra", "Ultra Performance (L)").ToString());
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(DLSSPresets); ++Index)
 	{
-		USaveGraphicsSetting* SaveGameInstance = Cast<USaveGraphicsSetting>(UGameplayStatics::CreateSaveGameObject(USaveGraphicsSetting::StaticClass()));
-		SaveGameInstance->CurrentUpscaleMode = UpscaleMode;
-		SaveGameInstance->CurrentNISMode = LoadGameInstance->CurrentNISMode;
-		SaveGameInstance->NISSharpness = LoadGameInstance->NISSharpness;
-		UGameplayStatics::SaveGameToSlot(SaveGameInstance, TEXT("BlasterGraphicsSetting"), 0);
+		if (Graphics->ModelPreset == DLSSPresets[Index]) DLSSPresetComboBox->SetSelectedIndex(Index);
+	}
+
+	VibranceComboBox->GetParent()->SetVisibility(USaveGraphicsSetting::CanUseVibrance()
+		? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	VibranceComboBox->ClearOptions();
+	VibranceComboBox->AddOption(Off);
+	VibranceComboBox->AddOption(On);
+	VibranceComboBox->SetSelectedIndex(Graphics->bVibrance ? 1 : 0);
+	VibranceIntensitySlider->SetValue(Graphics->VibranceIntensity);
+	VibranceSaturationSlider->SetValue(Graphics->VibranceSaturation);
+	NISSharpnessSlider->SetValue(Graphics->NISSharpness);
+	NISResolutionSlider->SetValue(Graphics->NISResolution);
+	UpdateSliderLabels();
+	UpdateRayTracingRows();
+	UpdateNvidiaRows();
+}
+
+void UMenuInGame::UpdateRayTracingRows()
+{
+	TGuardValue<bool> Updating(bUpdatingGraphics, true);
+	const FString Unsupported = NSLOCTEXT("BlasterRayTracing", "Unsupported", "Unsupported").ToString();
+	const bool bSupported = USaveGraphicsSetting::SupportsRayTracing();
+	const bool bAvailable = bSupported && USaveGraphicsSetting::HasLumenLighting();
+	const bool bActive = bAvailable && Graphics->bHardwareRayTracing;
+	const bool bLumenReflections = USaveGraphicsSetting::HasLumenReflections();
+	// At medium quality only GI uses Lumen. Do not offer two identical reflection modes.
+	const int32 Options = bAvailable ? (bLumenReflections ? 3 : 2) : 1;
+	if (RayTracingComboBox->GetOptionCount() != Options)
+	{
+		RayTracingComboBox->ClearOptions();
+		RayTracingComboBox->SetIsEnabled(bAvailable);
+		if (!bAvailable)
+		{
+			RayTracingComboBox->AddOption(bSupported
+				? NSLOCTEXT("BlasterRayTracing", "NeedsMedium", "Requires Medium quality or higher").ToString() : Unsupported);
+		}
+		else if (bLumenReflections)
+		{
+			RayTracingComboBox->AddOption(NSLOCTEXT("BlasterReflectionMode", "Screen", "Off - Screen space (SSR)").ToString());
+			RayTracingComboBox->AddOption(NSLOCTEXT("BlasterReflectionMode", "Software", "Off - Software Lumen").ToString());
+			RayTracingComboBox->AddOption(NSLOCTEXT("BlasterReflectionMode", "Hardware", "On - Hardware Lumen").ToString());
+		}
+		else
+		{
+			RayTracingComboBox->AddOption(NSLOCTEXT("BlasterNvidia", "Off", "Off").ToString());
+			RayTracingComboBox->AddOption(NSLOCTEXT("BlasterNvidia", "On", "On").ToString());
+		}
+	}
+	const int32 OffIndex = bAvailable && bLumenReflections && !Graphics->bScreenSpaceReflections ? 1 : 0;
+	RayTracingComboBox->SetSelectedIndex(bActive ? Options - 1 : OffIndex);
+
+	RayLightingComboBox->GetParent()->SetVisibility(bActive ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	const bool bHitShaders = bActive && USaveGraphicsSetting::SupportsHitLighting();
+	const bool bDetailed = bHitShaders && USaveGraphicsSetting::IsHitLightingAllowed();
+	RayLightingComboBox->ClearOptions();
+	RayLightingComboBox->SetIsEnabled(bDetailed);
+	if (bDetailed)
+	{
+		RayLightingComboBox->AddOption(NSLOCTEXT("BlasterRayTracing", "Surface", "Performance").ToString());
+		RayLightingComboBox->AddOption(NSLOCTEXT("BlasterRayTracing", "Reflections", "Detailed reflections").ToString());
+		RayLightingComboBox->AddOption(NSLOCTEXT("BlasterRayTracing", "Full", "Detailed lighting and reflections").ToString());
 	}
 	else
 	{
-		USaveGraphicsSetting* SaveGameInstance = Cast<USaveGraphicsSetting>(UGameplayStatics::CreateSaveGameObject(USaveGraphicsSetting::StaticClass()));
-		SaveGameInstance->CurrentUpscaleMode = UpscaleMode;
-		UGameplayStatics::SaveGameToSlot(SaveGameInstance, TEXT("BlasterGraphicsSetting"), 0);
-	
+		RayLightingComboBox->AddOption(bHitShaders
+			? NSLOCTEXT("BlasterRayTracing", "NeedsEpic", "Performance (details require Epic)").ToString()
+			: NSLOCTEXT("BlasterRayTracing", "Surface", "Performance").ToString());
 	}
+	RayLightingComboBox->SetSelectedIndex(bDetailed ? static_cast<int32>(Graphics->RayLighting) : 0);
 
-
-
-	
-}
-
-void UMenuInGame::OnDLSSModeComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType)
-{
-
-		//Get the DLSS Mode
-		UDLSSMode DLSSMode = GetDLSSModeFromDisplayName(Value);
-		SetDLSSMode(DLSSMode);
-	
-}
-
-void UMenuInGame::OnNISModeComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType)
-{
-	UNISMode NISMode = GetNISModeFromDisplayName(Value);
-	UNISLibrary::SetNISMode(NISMode);
-
-	float NISharpness = 0;
-	//Set NIS Sharpness
-	if (ValueNISSharpnessText)
+	const bool bRR = bActive && USaveGraphicsSetting::CanReconstruct();
+	ReconstructionComboBox->ClearOptions();
+	ReconstructionComboBox->SetIsEnabled(bRR);
+	if (bRR)
 	{
-		NISharpness = ValueNISSharpnessText->GetText().ToString().IsNumeric() ? FCString::Atof(*ValueNISSharpnessText->GetText().ToString()) : 0.0f;
+		ReconstructionComboBox->AddOption(NSLOCTEXT("BlasterNvidia", "Off", "Off").ToString());
+		ReconstructionComboBox->AddOption(NSLOCTEXT("BlasterNvidia", "On", "On").ToString());
 	}
-	UNISLibrary::SetNISSharpness(NISharpness / 100);
-
-
-
-	//Save the NIS mode and sharpness
-
-	USaveGraphicsSetting* SaveGameInstance = Cast<USaveGraphicsSetting>(UGameplayStatics::CreateSaveGameObject(USaveGraphicsSetting::StaticClass()));
-	SaveGameInstance->CurrentUpscaleMode = EUpscaleMode::EUM_ImageScaling;
-	SaveGameInstance->CurrentNISMode = NISMode;
-	SaveGameInstance->NISSharpness = NISharpness;
-	UGameplayStatics::SaveGameToSlot(SaveGameInstance, TEXT("BlasterGraphicsSetting"), 0);
+	else
+	{
+		ReconstructionComboBox->AddOption(bActive ? Unsupported : NSLOCTEXT("BlasterNvidia", "NeedsRT", "Requires ray tracing").ToString());
+	}
+	ReconstructionComboBox->SetSelectedIndex(bRR && Graphics->bRayReconstruction ? 1 : 0);
 }
 
-void UMenuInGame::OnNISSharpnessSliderValueChanged(float Value)
+void UMenuInGame::OnRayTracingSelection(FString Value, ESelectInfo::Type SelectionType)
 {
-		UNISLibrary::SetNISSharpness(Value/100);
-		//Change the sharpness value
-		if (ValueNISSharpnessText)
+	if (!Graphics || bUpdatingGraphics || !RayTracingComboBox->GetIsEnabled()) return;
+	const int32 Index = RayTracingComboBox->GetSelectedIndex();
+	if (Index == INDEX_NONE) return;
+	const bool bEnable = Index == RayTracingComboBox->GetOptionCount() - 1;
+	const bool bSSR = !bEnable && USaveGraphicsSetting::HasLumenReflections() ? Index == 0 : Graphics->bScreenSpaceReflections;
+	if (Graphics->bHardwareRayTracing != bEnable || Graphics->bScreenSpaceReflections != bSSR)
+	{
+		Graphics->bHardwareRayTracing = bEnable;
+		Graphics->bScreenSpaceReflections = bSSR;
+		// Restore Ray Reconstruction when both DLSS and hardware ray tracing are active again.
+		Graphics->ApplyUpscaling(GetWorld());
+		UpdateRayTracingRows();
+	}
+	else if (RayLightingComboBox->GetIsEnabled() && RayLightingComboBox->GetSelectedIndex() != INDEX_NONE)
+	{
+		Graphics->RayLighting = static_cast<EBlasterRayLighting>(RayLightingComboBox->GetSelectedIndex());
+		Graphics->ApplyRayTracing();
+	}
+	Graphics->Save();
+}
+
+void UMenuInGame::UpdateNvidiaRows()
+{
+	TGuardValue<bool> Updating(bUpdatingGraphics, true);
+	const bool bDLSS = Graphics->CurrentUpscaleMode == EUpscaleMode::EUM_DLSS;
+	ShowDLSSModeBox(bDLSS);
+	const bool bNIS = Graphics->CurrentUpscaleMode == EUpscaleMode::EUM_ImageScaling;
+	ShowNISModeBox(bNIS);
+	NISResolutionSlider->GetParent()->SetVisibility(bNIS && Graphics->CurrentNISMode == UNISMode::Custom
+		? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	DLSSPresetComboBox->GetParent()->SetVisibility(bDLSS ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	ReconstructionComboBox->GetParent()->SetVisibility(bDLSS
+		? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	for (USlider* Slider : {VibranceIntensitySlider, VibranceSaturationSlider})
+	{
+		Slider->GetParent()->SetVisibility(Graphics->bVibrance && USaveGraphicsSetting::CanUseVibrance() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	}
+
+	// Frame generation requires Reflex, but Boost stays optional.
+	const bool bFG = USaveGraphicsSetting::CanGenerateFrames() && Graphics->FrameGeneration != EStreamlineDLSSGMode::Off;
+	TArray<EStreamlineReflexMode> Supported = UStreamlineLibraryReflex::GetSupportedReflexModes();
+	if (bFG) Supported.Remove(EStreamlineReflexMode::Off);
+	if (Supported != ReflexModes)
+	{
+		ReflexModes = MoveTemp(Supported);
+		ReflexComboBox->ClearOptions();
+		for (auto Mode : ReflexModes)
 		{
-			ValueNISSharpnessText->SetText(FText::AsNumber(Value));
+			if (Mode == EStreamlineReflexMode::Off) ReflexComboBox->AddOption(NSLOCTEXT("BlasterNvidia", "Off", "Off").ToString());
+			else if (Mode == EStreamlineReflexMode::Enabled) ReflexComboBox->AddOption(NSLOCTEXT("BlasterNvidia", "On", "On").ToString());
+			else ReflexComboBox->AddOption(NSLOCTEXT("BlasterNvidia", "Boost", "On + Boost").ToString());
 		}
-
-}
-
-void UMenuInGame::OnNISSharpnessSliderMouseEnd()
-{
-	if (NISSharpnessSlider)
-	{
-		float Value = NISSharpnessSlider->GetValue();
-
-		//Save the sharpness
-		USaveGraphicsSetting* SaveGameInstance = Cast<USaveGraphicsSetting>(UGameplayStatics::CreateSaveGameObject(USaveGraphicsSetting::StaticClass()));
-		SaveGameInstance->CurrentUpscaleMode = EUpscaleMode::EUM_ImageScaling;
-		SaveGameInstance->CurrentNISMode = SaveGameInstance->CurrentNISMode;
-		SaveGameInstance->NISSharpness = Value;
-		UGameplayStatics::SaveGameToSlot(SaveGameInstance, TEXT("BlasterGraphicsSetting"), 0);
 	}
+	ReflexComboBox->SetSelectedIndex(ReflexModes.IndexOfByKey(Graphics->Reflex));
+	UpscalingModeWarningText->SetText(bFG ? NSLOCTEXT("BlasterNvidia", "RequiresReflex", "Frame Generation requires Reflex.") : FText::GetEmpty());
 }
 
-
-void UMenuInGame::OnDLSSFGCheckBoxChanged(bool bIsChecked)
+void UMenuInGame::OnNvidiaSelection(FString Value, ESelectInfo::Type SelectionType)
 {
-	EStreamlineDLSSGMode DLSSGMode = bIsChecked ? EStreamlineDLSSGMode::On2X : EStreamlineDLSSGMode::Off;
-	UStreamlineLibraryDLSSG::SetDLSSGMode(DLSSGMode);
+	if (!Graphics || bUpdatingGraphics) return;
+	const auto PreviousUpscaler = Graphics->CurrentUpscaleMode;
+	const auto PreviousDLSS = Graphics->SuperResolution;
+	const auto PreviousNIS = Graphics->CurrentNISMode;
+	const auto PreviousModel = Graphics->ModelPreset;
+	const bool bPreviousRR = Graphics->bRayReconstruction;
+	auto ReadChoice = [](const UComboBoxString* Combo, const auto& Modes, auto& Selected)
+	{
+		const int32 Index = Combo->GetSelectedIndex();
+		if (Modes.IsValidIndex(Index)) Selected = Modes[Index];
+	};
+	ReadChoice(UpscalingModeComboBox, Upscalers, Graphics->CurrentUpscaleMode);
+	ReadChoice(DLSSModeComboBox, DLSSModes, Graphics->SuperResolution);
+	ReadChoice(NISModeComboBox, NISModes, Graphics->CurrentNISMode);
+	ReadChoice(FrameGenerationComboBox, GenerationModes, Graphics->FrameGeneration);
+	ReadChoice(ReflexComboBox, ReflexModes, Graphics->Reflex);
+	const int32 Index = DLSSPresetComboBox->GetSelectedIndex();
+	if (Index >= 0 && Index < UE_ARRAY_COUNT(DLSSPresets)) Graphics->ModelPreset = DLSSPresets[Index];
+	if (ReconstructionComboBox->GetIsEnabled()) Graphics->bRayReconstruction = ReconstructionComboBox->GetSelectedIndex() == 1;
+	Graphics->bVibrance = VibranceComboBox->GetSelectedIndex() == 1;
+	Graphics->ValidateModes();
+	if (Graphics->CurrentUpscaleMode != PreviousUpscaler || Graphics->SuperResolution != PreviousDLSS ||
+		Graphics->CurrentNISMode != PreviousNIS || Graphics->ModelPreset != PreviousModel || Graphics->bRayReconstruction != bPreviousRR)
+	{
+		Graphics->ApplyUpscaling(GetWorld());
+	}
+	else
+	{
+		Graphics->ApplyStreamline();
+	}
+	UpdateNvidiaRows();
+	Graphics->Save();
+	bSlidersDirty = false;
+}
+
+void UMenuInGame::UpdateSliderLabels()
+{
+	NISResolutionValue->SetText(FText::AsNumber(Graphics->NISResolution));
+	ValueNISSharpnessText->SetText(FText::AsNumber(Graphics->NISSharpness));
+	VibranceIntensityValue->SetText(FText::AsNumber(Graphics->VibranceIntensity));
+	VibranceSaturationValue->SetText(FText::AsNumber(Graphics->VibranceSaturation));
+}
+
+void UMenuInGame::OnGraphicsSlider(float Value)
+{
+	if (!Graphics) return;
+	Graphics->NISResolution = FMath::RoundToFloat(NISResolutionSlider->GetValue());
+	Graphics->NISSharpness = FMath::RoundToFloat(NISSharpnessSlider->GetValue());
+	Graphics->VibranceIntensity = FMath::RoundToFloat(VibranceIntensitySlider->GetValue());
+	Graphics->VibranceSaturation = FMath::RoundToFloat(VibranceSaturationSlider->GetValue());
+	Graphics->ApplySliders();
+	UpdateSliderLabels();
+	bSlidersDirty = true;
+}
+
+void UMenuInGame::SaveGraphicsSliders()
+{
+	if (Graphics && bSlidersDirty)
+	{
+		Graphics->Save();
+		bSlidersDirty = false;
+	}
 }
 
 void UMenuInGame::ClearSettingBox()
@@ -1488,14 +1233,23 @@ void UMenuInGame::BuildNavigation(UWidget* Panel)
 	else if (Panel == GraphicSettingPanel)
 	{
 		AddRow({QualityComboBox});
+		AddRow({RayTracingComboBox});
+		AddRow({RayLightingComboBox});
 		AddRow({DisplayModeComboBox});
 		AddRow({DisplayResolutionComboBox});
 		AddRow({DisplayMonitorComboBox});
 		AddRow({UpscalingModeComboBox});
 		AddRow({DLSSModeComboBox});
+		AddRow({DLSSPresetComboBox});
+		AddRow({ReconstructionComboBox});
 		AddRow({NISModeComboBox});
+		AddRow({NISResolutionSlider});
 		AddRow({NISSharpnessSlider});
-		AddRow({DLSSFGCheckBox});
+		AddRow({FrameGenerationComboBox});
+		AddRow({ReflexComboBox});
+		AddRow({VibranceComboBox});
+		AddRow({VibranceIntensitySlider});
+		AddRow({VibranceSaturationSlider});
 		UWidget* Back = GetWidgetFromName(TEXT("ReturnFromGraphicSettingButton"));
 		AddRow({Back});
 		SetBackAction(Back, GraphicSettingButton);

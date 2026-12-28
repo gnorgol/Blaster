@@ -5,6 +5,7 @@
 #include "Components/BoxComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystemComponent.h"
+#include "CascadeFunctionLibrary.h"
 #include "Particles/ParticleSystem.h"
 #include "Sound/SoundCue.h"
 #include "Blaster/Character/BlasterCharacter.h"
@@ -36,7 +37,7 @@ void AProjectile::BeginPlay()
 	Super::BeginPlay();
 	if (Tracer)
 	{
-		TracerComponent = UGameplayStatics::SpawnEmitterAttached(Tracer, CollisionBox,FName(),GetActorLocation(), GetActorRotation(), EAttachLocation::KeepWorldPosition);
+		TracerComponent = UCascadeFunctionLibrary::SpawnEmitterAttached(Tracer, CollisionBox,FName(),GetActorLocation(), GetActorRotation(), EAttachLocation::KeepWorldPosition);
 	}
 	if (HasAuthority())
 	{
@@ -89,7 +90,7 @@ void AProjectile::ExplodeDamage()
 
 		if (ImpactFleshParticles)
 		{
-			UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), ImpactFleshParticles, GetActorTransform());
+			UCascadeFunctionLibrary::SpawnEmitterAtLocation(GetWorld(), ImpactFleshParticles, GetImpactTransform());
 		}
 
 	}
@@ -125,7 +126,7 @@ void AProjectile::Destroyed()
 	{
 		if (ImpactFleshParticles)
 		{
-			UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), ImpactFleshParticles, GetActorTransform());
+			UCascadeFunctionLibrary::SpawnEmitterAtLocation(GetWorld(), ImpactFleshParticles, GetImpactTransform());
 		}
 		if (ImpactFleshSound)
 		{
@@ -140,7 +141,7 @@ void AProjectile::Destroyed()
 	{
 		if (ImpactParticles)
 		{
-			UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), ImpactParticles, GetActorTransform());
+			UCascadeFunctionLibrary::SpawnEmitterAtLocation(GetWorld(), ImpactParticles, GetImpactTransform());
 		}
 		if (ImpactSurfaceSound)
 		{

@@ -5,6 +5,8 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundCue.h"
+#include "NiagaraComponent.h"
+
 AProjectileGrenade::AProjectileGrenade()
 {
 	ProjectileMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Grenade Mesh"));
@@ -17,9 +19,19 @@ AProjectileGrenade::AProjectileGrenade()
 	ProjectileMovementComponent->bShouldBounce = true;
 }
 
+FTransform AProjectileGrenade::GetImpactTransform() const
+{
+	// The mesh follows the last bounce. The blast and rising smoke share a world-up axis.
+	return FTransform(FQuat::Identity, GetActorLocation(), GetActorScale3D());
+}
+
 void AProjectileGrenade::Destroyed()
 {
-	ExplodeDamage();	
+	if (IsValid(TrailSystemComponent))
+	{
+		TrailSystemComponent->Deactivate();
+	}
+	ExplodeDamage();
 	Super::Destroyed();
 }
 
