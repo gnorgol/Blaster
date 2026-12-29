@@ -2,6 +2,8 @@
 
 
 #include "Menu.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/CanvasPanelSlot.h"
 #include "Components/Button.h"
 #include "Components/CheckBox.h"
 #include "Components/Slider.h"
@@ -25,7 +27,7 @@ void UMenu::MenuSetup(int32 NumberOfPublicConnections, FString TypeOfMatch,FStri
 		}
 	}
 	GameMode = TypeOfMatch;
-	MapName = Map;
+	SelectMap(Map);
 	PathToLobbyMap = FString::Printf(TEXT("%s?listen"), *LobbyPath);
 	AddToViewport();
 	SetVisibility(ESlateVisibility::Visible);
@@ -84,6 +86,7 @@ bool UMenu::Initialize()
 	{
 		return false;
 	}
+	SetupMapChoices();
 	if (CreateButton)
 	{
 		CreateButton->OnClicked.AddDynamic(this, &ThisClass::CreateButtonClicked);
@@ -363,6 +366,64 @@ void UMenu::SelectBotDifficulty(UCheckBox* Choice)
 	BotHardCheckBox->SetIsChecked(Choice == BotHardCheckBox);
 }
 
+void UMenu::SetupMapChoices()
+{
+	auto* Hangar = Cast<UCheckBox>(GetWidgetFromName(TEXT("HangarCheckBox")));
+	auto* Highrise = Cast<UCheckBox>(GetWidgetFromName(TEXT("HighriseCheckBox")));
+	auto* Example = Cast<UTextBlock>(GetWidgetFromName(TEXT("HighriseText")));
+	if (!CreateMenuPanel || !Hangar || !Highrise || !Example) return;
+
+	auto* First = Cast<UCanvasPanelSlot>(Hangar->Slot);
+	auto* Last = Cast<UCanvasPanelSlot>(Highrise->Slot);
+	if (!First || !Last) return;
+
+	// Fit three choices in the existing map row without moving the translated heading.
+	const FVector2D Origin = First->GetPosition();
+	const float Gap = Last->GetPosition().X - Origin.X - First->GetSize().X;
+	const float Width = (Last->GetPosition().X + Last->GetSize().X - Origin.X - 2 * Gap) / 3;
+	const FVector2D Size(Width, First->GetSize().Y);
+	First->SetSize(Size);
+	Last->SetSize(Size);
+	Last->SetPosition(Origin + FVector2D(Width + Gap, 0));
+
+	SolsticeCheckBox = WidgetTree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass(), TEXT("SolsticeCheckBox"));
+	SolsticeCheckBox->SetWidgetStyle(Highrise->GetWidgetStyle());
+	auto* Label = WidgetTree->ConstructWidget<UTextBlock>();
+	Label->SetFont(Example->GetFont());
+	Label->SetColorAndOpacity(Example->GetColorAndOpacity());
+	Label->SetJustification(ETextJustify::Center);
+	Label->SetText(FText::AsCultureInvariant(TEXT("Solstice")));
+	SolsticeCheckBox->SetContent(Label);
+	auto* SlotSolstice = CreateMenuPanel->AddChildToCanvas(SolsticeCheckBox);
+	SlotSolstice->SetAnchors(First->GetAnchors());
+	SlotSolstice->SetPosition(Origin + FVector2D(2 * (Width + Gap), 0));
+	SlotSolstice->SetSize(Size);
+	SlotSolstice->SetZOrder(First->GetZOrder());
+
+	Hangar->OnCheckStateChanged.AddDynamic(this, &ThisClass::OnOtherMapSelected);
+	Highrise->OnCheckStateChanged.AddDynamic(this, &ThisClass::OnOtherMapSelected);
+	SolsticeCheckBox->OnCheckStateChanged.AddDynamic(this, &ThisClass::OnSolsticeSelected);
+}
+
+void UMenu::SelectMap(const FString& Name)
+{
+	MapName = Name;
+	if (!SolsticeCheckBox) return;
+	CastChecked<UCheckBox>(GetWidgetFromName(TEXT("HangarCheckBox")))->SetIsChecked(Name == TEXT("Hangar"));
+	CastChecked<UCheckBox>(GetWidgetFromName(TEXT("HighriseCheckBox")))->SetIsChecked(Name == TEXT("Highrise"));
+	SolsticeCheckBox->SetIsChecked(Name == TEXT("Solstice"));
+}
+
+void UMenu::OnSolsticeSelected(bool bChecked)
+{
+	SelectMap(TEXT("Solstice"));
+}
+
+void UMenu::OnOtherMapSelected(bool bChecked)
+{
+	if (bChecked) SolsticeCheckBox->SetIsChecked(false);
+}
+
 void UMenu::CreateButtonClicked()
 {
 	if (!ensure(MultiplayerSessionsSubsystem != nullptr))
@@ -438,7 +499,7 @@ void UMenu::BuildNavigation(UWidget* Panel)
 	{
 		AddRow({GetWidgetFromName(TEXT("AnalogSlider_256"))});
 		AddRow({GetWidgetFromName(TEXT("FreeForAllCheckBox")), GetWidgetFromName(TEXT("TeamDeathmatchCheckBox"))});
-		AddRow({GetWidgetFromName(TEXT("HangarCheckBox")), GetWidgetFromName(TEXT("HighriseCheckBox"))});
+		AddRow({GetWidgetFromName(TEXT("HangarCheckBox")), GetWidgetFromName(TEXT("HighriseCheckBox")), SolsticeCheckBox});
 		AddRow({FillBotsCheckBox});
 		AddRow({BotEasyCheckBox, BotNormalCheckBox, BotHardCheckBox});
 		UWidget* Back = GetWidgetFromName(TEXT("ReturnMainMenuButton_1"));

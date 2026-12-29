@@ -98,6 +98,17 @@ private:
 	UFUNCTION()
 	void OnHardSelected(bool bChecked);
 	void SelectBotDifficulty(UCheckBox* Choice);
+
+	void SetupMapChoices();
+	void SelectMap(const FString& Name);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCheckBox> SolsticeCheckBox;
+
+	UFUNCTION()
+	void OnSolsticeSelected(bool bChecked);
+	UFUNCTION()
+	void OnOtherMapSelected(bool bChecked);
 	UFUNCTION(BlueprintCallable)
 	void ShowJoinMenu(ESlateVisibility bShow);
 	UFUNCTION(BlueprintCallable)

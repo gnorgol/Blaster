@@ -9,8 +9,6 @@
 
 void ATeamsGameMode::HandleMatchHasStarted()
 {
-	Super::HandleMatchHasStarted();
-
 	ABlasterGameState* BGameState = Cast<ABlasterGameState>(UGameplayStatics::GetGameState(this));
 	if (BGameState)
 	{
@@ -32,6 +30,7 @@ void ATeamsGameMode::HandleMatchHasStarted()
 			}
 		}
 	}
+	Super::HandleMatchHasStarted();
 }
 
 float ATeamsGameMode::CalculateDamage(AController* Killer, AController* Victim, float Damage)
@@ -82,9 +81,9 @@ ATeamsGameMode::ATeamsGameMode()
 	bTeamMatch = true;
 }
 
-void ATeamsGameMode::OnBotSpawned(ABlasterAIController* BotController)
+void ATeamsGameMode::OnBotCreated(ABlasterAIController* BotController)
 {
-	Super::OnBotSpawned(BotController);
+	Super::OnBotCreated(BotController);
 
 	ABlasterGameState* BGameState = GetGameState<ABlasterGameState>();
 	ABlasterPlayerState* BotPlayerState = BotController ? BotController->GetPlayerState<ABlasterPlayerState>() : nullptr;
@@ -122,8 +121,6 @@ void ATeamsGameMode::OnBotRemoved(ABlasterAIController* BotController)
 
 void ATeamsGameMode::PostLogin(APlayerController* NewPlayer)
 {
-Super::PostLogin(NewPlayer);
-
 	ABlasterGameState* BGameState = Cast<ABlasterGameState>(UGameplayStatics::GetGameState(this));
 	if (BGameState)
 	{
@@ -142,7 +139,7 @@ Super::PostLogin(NewPlayer);
 			}
 		}
 	}
-
+	Super::PostLogin(NewPlayer);
 }
 
 void ATeamsGameMode::Logout(AController* Exiting)

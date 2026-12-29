@@ -169,7 +169,6 @@ protected:
 	void FirePressed(const FInputActionValue& Value);
 	void ThrowGrenadePressed(const FInputActionValue& Value);
 	void RotateInPlace(float DeltaTime);
-	void SetSpawnPoint();
 	void OnPlayerStateInitialized();
 
 	UFUNCTION()
@@ -204,8 +203,6 @@ protected:
 	void HideCameraIfCharacterCloseToWall();
 	// Poll for any classes and initialize HUD
 	void PollInit();
-
-	void RemoveTeamPlayerStarts();
 
 	void DropOrDestroyWeapon(AWeapon* Weapon);
 public:	

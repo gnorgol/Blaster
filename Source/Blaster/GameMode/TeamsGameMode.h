@@ -20,7 +20,7 @@ protected:
 	virtual void HandleMatchHasStarted() override;
 	virtual float CalculateDamage(AController* Killer, AController* Victim, float Damage) override;
 	virtual void PlayerEliminated(ABlasterCharacter* EliminatedPlayer, AController* VictimController, AController* Killer, EWeaponType KillerWeaponType) override;
-	virtual void OnBotSpawned(ABlasterAIController* BotController) override;
+	virtual void OnBotCreated(ABlasterAIController* BotController) override;
 	virtual void OnBotRemoved(ABlasterAIController* BotController) override;
 
 

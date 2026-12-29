@@ -29,6 +29,7 @@ public:
 	ABlasterGameMode();
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void Tick(float DeltaTime) override;
+	virtual void RestartPlayer(AController* NewPlayer) override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
 	virtual void Logout(AController* Exiting) override;
 	virtual void PlayerEliminated(ABlasterCharacter* EliminatedPlayer, AController* VictimController, AController* Killer, EWeaponType KillerWeaponType);
@@ -74,9 +75,14 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void OnMatchStateSet() override;
-	virtual void OnBotSpawned(ABlasterAIController* BotController);
+	virtual void OnBotCreated(ABlasterAIController* BotController);
 	virtual void OnBotRemoved(ABlasterAIController* BotController);
 private:
+	void RestartAtFreeStart(AController* Controller, bool bRespawn);
+	void RetryPendingSpawns();
+	TMap<TWeakObjectPtr<AController>, bool> PendingSpawns;
+	FTimerHandle SpawnRetryTimer;
+
 	void ScheduleBotReconciliation();
 	void ReconcileBots();
 	int32 GetTargetPlayerCount() const;

@@ -6,7 +6,9 @@
 #include "Blaster/Character/BlasterCharacter.h"
 #include "Blaster/PlayerController/BlasterPlayerController.h"
 #include "Kismet/GameplayStatics.h"
-#include "GameFramework/PlayerStart.h"
+#include "Blaster/PlayerStart/TeamPlayerStart.h"
+#include "Engine/PlayerStartPIE.h"
+#include "Components/CapsuleComponent.h"
 #include "Blaster/PlayerState/BlasterPlayerState.h"
 #include "Blaster/GameState/BlasterGameState.h"
 #include "EngineUtils.h"
@@ -89,6 +91,7 @@ void ABlasterGameMode::PostLogin(APlayerController* NewPlayer)
 
 void ABlasterGameMode::Logout(AController* Exiting)
 {
+	PendingSpawns.Remove(Exiting);
 	Super::Logout(Exiting);
 	ScheduleBotReconciliation();
 }
@@ -151,15 +154,20 @@ void ABlasterGameMode::ReconcileBots()
 		}
 
 		BotController->ConfigureBot(BotDifficulty, GetBotDifficultySettings(), NextBotIndex++);
+		OnBotCreated(BotController);
 		RestartPlayer(BotController);
+		if (PendingSpawns.Contains(BotController))
+		{
+			continue;
+		}
 		if (BotController->GetPawn() == nullptr)
 		{
 			UE_LOG(LogTemp, Error, TEXT("Unable to spawn a pawn for Blaster bot"));
+			OnBotRemoved(BotController);
 			BotController->Destroy();
 			continue;
 		}
 		UE_LOG(LogTemp, Display, TEXT("Spawned Blaster bot %s"), *BotController->GetName());
-		OnBotSpawned(BotController);
 	}
 }
 
@@ -188,7 +196,7 @@ const FBotDifficultySettings& ABlasterGameMode::GetBotDifficultySettings() const
 	}
 }
 
-void ABlasterGameMode::OnBotSpawned(ABlasterAIController* BotController)
+void ABlasterGameMode::OnBotCreated(ABlasterAIController* BotController)
 {
 }
 
@@ -222,6 +230,8 @@ void ABlasterGameMode::OnMatchStateSet()
 	else
 	{
 		GetWorldTimerManager().ClearTimer(BotReconciliationTimer);
+		GetWorldTimerManager().ClearTimer(SpawnRetryTimer);
+		PendingSpawns.Reset();
 	}
 }
 void ABlasterGameMode::SetMatchStatest(FName NewState)
@@ -332,6 +342,11 @@ void ABlasterGameMode::PlayerEliminated(ABlasterCharacter* EliminatedPlayer, ACo
 	}
 }
 
+void ABlasterGameMode::RestartPlayer(AController* NewPlayer)
+{
+	RestartAtFreeStart(NewPlayer, false);
+}
+
 void ABlasterGameMode::RequestRespawn(ACharacter* CharacterToRespawn, AController* Controller)
 {
 	if (CharacterToRespawn)
@@ -339,19 +354,106 @@ void ABlasterGameMode::RequestRespawn(ACharacter* CharacterToRespawn, AControlle
 		CharacterToRespawn->Reset();
 		CharacterToRespawn->Destroy();
 	}
-	if (Controller)
+	RestartAtFreeStart(Controller, true);
+}
+
+void ABlasterGameMode::RestartAtFreeStart(AController* Controller, bool bRespawn)
+{
+	if (!IsValid(Controller) || Controller->GetPawn() || MustSpectate(Cast<APlayerController>(Controller)))
 	{
-		TArray<AActor*> PlayerStarts;
-		UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), PlayerStarts);
-		if (PlayerStarts.IsEmpty())
+		return;
+	}
+
+	UClass* PawnClass = GetDefaultPawnClassForController(Controller);
+	ACharacter* Template = PawnClass ? Cast<ACharacter>(PawnClass->GetDefaultObject()) : nullptr;
+	if (!Template)
+	{
+		Super::RestartPlayer(Controller);
+		return;
+	}
+
+	const ABlasterPlayerState* State = Controller->GetPlayerState<ABlasterPlayerState>();
+	const ETeam Team = bTeamMatch && State ? State->GetTeam() : ETeam::ET_NoTeam;
+	const UCapsuleComponent* Capsule = Template->GetCapsuleComponent();
+	TArray<const ABlasterCharacter*> Players;
+	for (TActorIterator<ABlasterCharacter> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsDead()) Players.Add(*It);
+	}
+
+	// Check actual positions, including pawns spawned earlier in this server frame.
+	// This also catches distinct PlayerStarts whose capsules overlap.
+	const auto IsOccupied = [&](const FVector& Position)
+	{
+		for (const ABlasterCharacter* Player : Players)
 		{
-			RestartPlayer(Controller);
-			return;
+			const UCapsuleComponent* Other = Player->GetCapsuleComponent();
+			const FVector Delta = Player->GetActorLocation() - Position;
+			const float Separation = Capsule->GetScaledCapsuleRadius() + Other->GetScaledCapsuleRadius();
+			if (FMath::Abs(Delta.Z) < Capsule->GetScaledCapsuleHalfHeight() + Other->GetScaledCapsuleHalfHeight()
+				&& Delta.SizeSquared2D() < FMath::Square(Separation))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+
+	// Prefer the team's base on entry and neutral starts after elimination.
+	// Resolve small floor intersections on legacy maps before checking the final position.
+	TArray<FTransform> Choices;
+	int32 BestPriority = -1;
+	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+	{
+		const ATeamPlayerStart* TeamStart = Cast<ATeamPlayerStart>(*It);
+		if (TeamStart && TeamStart->Team != Team) continue;
+
+		const bool bPreferredStart = bRespawn ? !TeamStart : TeamStart != nullptr;
+		int32 Priority = bPreferredStart ? 2 : 0;
+		if (It->IsA<APlayerStartPIE>()) Priority = 4;
+		FVector Position = It->GetActorLocation();
+		const FRotator Rotation = It->GetActorRotation();
+		if (Priority + 1 < BestPriority || IsOccupied(Position)) continue;
+		if (!GetWorld()->EncroachingBlockingGeometry(Template, Position, Rotation))
+		{
+			++Priority;
+		}
+		else if (!GetWorld()->FindTeleportSpot(Template, Position, Rotation) || IsOccupied(Position))
+		{
+			continue;
 		}
 
-		const int32 RandomIndex = FMath::RandRange(0, PlayerStarts.Num() - 1);
-		RestartPlayerAtPlayerStart(Controller, PlayerStarts[RandomIndex]);
+		if (Priority > BestPriority)
+		{
+			BestPriority = Priority;
+			Choices.Reset();
+		}
+		if (Priority == BestPriority) Choices.Emplace(Rotation, Position);
 	}
+
+	if (Choices.IsEmpty())
+	{
+		// Unreal's default restart may reuse a cached, occupied start when no start is free.
+		PendingSpawns.Add(Controller, bRespawn);
+		if (!GetWorldTimerManager().IsTimerActive(SpawnRetryTimer))
+		{
+			GetWorldTimerManager().SetTimer(SpawnRetryTimer, this, &ABlasterGameMode::RetryPendingSpawns, 0.25f, true);
+		}
+		return;
+	}
+
+	PendingSpawns.Remove(Controller);
+	RestartPlayerAtTransform(Controller, Choices[FMath::RandHelper(Choices.Num())]);
+}
+
+void ABlasterGameMode::RetryPendingSpawns()
+{
+	auto Waiting = MoveTemp(PendingSpawns);
+	for (const auto& Entry : Waiting)
+	{
+		RestartAtFreeStart(Entry.Key.Get(), Entry.Value);
+	}
+	if (PendingSpawns.IsEmpty()) GetWorldTimerManager().ClearTimer(SpawnRetryTimer);
 }
 
 void ABlasterGameMode::PlayerLeftGame(ABlasterPlayerState* PlayerStateLever)
