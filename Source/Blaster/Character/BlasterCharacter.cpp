@@ -2,6 +2,7 @@
 
 
 #include "BlasterCharacter.h"
+#include "BlasterSkins.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "AIController.h"
 #include "Camera/CameraComponent.h"
@@ -420,6 +421,9 @@ void ABlasterCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
+	SkinCatalog = UBlasterSkinCatalog::LoadCatalog();
+	ApplySkin();
+
 	//Detect if the keyborad is an AZERTY keyboard or a QWERTY keyboard
 	switch (PRIMARYLANGID(HIWORD(GetKeyboardLayout(0))))
 	{
@@ -712,8 +716,13 @@ void ABlasterCharacter::Tick(float DeltaTime)
 
 void ABlasterCharacter::RotateInPlace(float DeltaTime)
 {
-	if (CombatComponent && CombatComponent->EquippedWeapon) GetCharacterMovement()->bOrientRotationToMovement = false;
-	if (CombatComponent && CombatComponent->EquippedWeapon) bUseControllerRotationYaw = true;
+	// Unarmed players also strafe relative to the camera. Turning toward
+	// acceleration here would turn a backward step into a forward run.
+	if (IsPlayerControlled() || IsWeaponEquipped())
+	{
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+		bUseControllerRotationYaw = true;
+	}
 	if (bDisableGameplayInput)
 	{
 		bUseControllerRotationYaw = false;
@@ -1113,6 +1122,7 @@ void ABlasterCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME_CONDITION(ABlasterCharacter, OverlappingWeapon, COND_OwnerOnly);
+	DOREPLIFETIME(ABlasterCharacter, SkinId);
 	DOREPLIFETIME(ABlasterCharacter, Health);
 	DOREPLIFETIME(ABlasterCharacter, Shield);
 	DOREPLIFETIME(ABlasterCharacter, Killer);
@@ -1211,14 +1221,17 @@ void ABlasterCharacter::SprintPressed(const FInputActionValue& Value)
 }
 void ABlasterCharacter::AimPressed(const FInputActionValue& Value)
 {
-	if (bDisableGameplayInput)
-	{
-		return;
-	}
-	if (CombatComponent && IsWeaponEquipped() && CombatComponent->CombatState == ECombatState::ECS_Unoccupied)
-	{
-		CombatComponent->SetAiming(Value.Get<float>() > 0.5f);
-	}
+	if (!CombatComponent) return;
+
+	// Both edges come through Triggered (Pressed + Released on the mappings).
+	// A release must never be swallowed by a montage or a blocked input state.
+	const bool bPressed = Value.Get<bool>();
+	if (bPressed && (bDisableGameplayInput || !IsWeaponEquipped() ||
+		(CombatComponent->CombatState != ECombatState::ECS_Unoccupied &&
+		 CombatComponent->CombatState != ECombatState::ECS_Reloading))) return;
+
+	CombatComponent->bAimingButtonPressed = bPressed;
+	CombatComponent->RefreshLocalAim();
 }
 void ABlasterCharacter::ReloadPressed(const FInputActionValue& Value)
 {

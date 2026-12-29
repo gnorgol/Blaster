@@ -66,7 +66,7 @@ public:
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
-	void SetAiming(bool bIsAiming);
+	void RefreshLocalAim();
 	void SetSprinting(bool bIsSprinting);
 
 	UFUNCTION(Server, Reliable)
@@ -147,7 +147,9 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Aiming)
 	bool bAiming = false;
 
+	// Physical input survives the temporary zoom suspension during reload.
 	bool bAimingButtonPressed = false;
+	bool bPredictedAiming = false;
 
 	UFUNCTION()
 	void OnRep_Aiming();
@@ -241,7 +243,7 @@ private:
 		ECombatState CombatState = ECombatState::ECS_Unoccupied;
 
 	UFUNCTION()
-		void OnRep_CombatState();
+		void OnRep_CombatState(ECombatState PreviousState);
 
 	void UpdateAmmoValues();
 	void UpdateShotgunAmmoValues();

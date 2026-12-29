@@ -96,6 +96,7 @@ private:
 	EBotDifficulty Difficulty = EBotDifficulty::Normal;
 	FBotDifficultySettings Settings;
 	int32 BotIndex = 0;
+	FName BotSkinId;
 	float TimeSinceTargetAcquired = 0.f;
 	float TimeUntilTargetRefresh = 0.f;
 	float TimeUntilAimRefresh = 0.f;

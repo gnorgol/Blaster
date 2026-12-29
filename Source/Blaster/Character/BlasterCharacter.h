@@ -42,6 +42,12 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PostInitializeComponents() override;
+	virtual void PawnClientRestart() override;
+	FName GetSkinId() const { return SkinId; }
+	void SetSkin(FName Id);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSelectSkin(FName Id);
 	void PlayFireMontage(bool bAiming);
 	virtual void OnRep_ReplicatedMovement() override;
 	virtual void Destroyed() override;
@@ -245,6 +251,17 @@ public:
 	void SetTeamColor(ETeam Team);
 
 private:
+	UPROPERTY(Transient)
+	TObjectPtr<class UBlasterSkinCatalog> SkinCatalog;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SkinId)
+	FName SkinId;
+
+	UFUNCTION()
+	void OnRep_SkinId();
+
+	void ApplySkin();
+
 	UPROPERTY(VisibleAnywhere, Category = Camera)
 		USpringArmComponent* SpringArm;
 

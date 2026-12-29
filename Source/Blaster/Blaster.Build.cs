@@ -10,7 +10,7 @@ public class Blaster : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "AIModule", "NavigationSystem", "CascadeRuntime", "InputCore", "EnhancedInput","Niagara", "MultiplayerSessions", "OnlineSubsystem", "OnlineSubsystemSteam", "Slate", "SlateCore", "ApplicationCore","DLSS", "DLSSBlueprint", "NISBlueprint", "StreamlineBlueprint", "StreamlineDLSSGBlueprint", "StreamlineReflexBlueprint", "StreamlineDeepDVCBlueprint", "UMG", "CommonUI" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "HairStrandsCore", "AnimGraphRuntime" });
 		if (Target.bBuildEditor && Target.Platform == UnrealTargetPlatform.Win64)
 		{
 			PrivateDependencyModuleNames.Add("StreamlineRHI");

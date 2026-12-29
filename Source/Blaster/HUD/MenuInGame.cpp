@@ -39,6 +39,7 @@
 
 void UMenuInGame::MenuSetup()
 {
+    SetupSkinSelector();
     AddToViewport(10);
     SetVisibility(ESlateVisibility::Visible);
     SetIsFocusable(true);
@@ -1275,6 +1276,7 @@ void UMenuInGame::BuildNavigation(UWidget* Panel)
 	else
 	{
 		AddRow({ResumeButton});
+		AddRow({SkinPreviousButton, SkinNextButton});
 		AddRow({SettingButton});
 		AddRow({GraphicSettingButton});
 		AddRow({ContactMeButton});

@@ -86,6 +86,35 @@ protected:
 
 
 private:
+	void SetupSkinSelector();
+	void StepSkin(int32 Direction);
+
+	UFUNCTION()
+	void PreviousSkin();
+
+	UFUNCTION()
+	void NextSkin();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> SkinPreviousButton;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> SkinNextButton;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> SkinName;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> SkinLine;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UImage> SkinPortrait;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UBlasterSkinCatalog> SkinOptions;
+
+	int32 SkinIndex = INDEX_NONE;
+
 
 	UPROPERTY(meta = (BindWidget))
 		 UButton* ReturnMainMenuButton;

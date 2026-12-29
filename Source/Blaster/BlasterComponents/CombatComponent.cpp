@@ -228,29 +228,25 @@ void UCombatComponent::SetHitTargetForAI(const FVector& InHitTarget)
 	AIAimTarget = InHitTarget;
 }
 
-void UCombatComponent::SetAiming(bool bIsAiming)
+void UCombatComponent::RefreshLocalAim()
 {
-	if (Character == nullptr || EquippedWeapon == nullptr)
-	{
-		return;
-	}
-	bAiming = bIsAiming;
-	ServerSetAiming(bAiming);
-	if (Character)
-	{
-		Character->GetCharacterMovement()->MaxWalkSpeed = bIsAiming ? AimingWalkSpeed : BaseWalkSpeed;
-	}
-	if (Character->IsLocallyControlled() && EquippedWeapon->GetWeaponType() == EWeaponType::EWT_SniperRifle)
-	{
-		Character->ShowSniperScopeWidget(bIsAiming);
-	}
-	if (Character->IsLocallyControlled())
-	{
-		bAimingButtonPressed = bIsAiming;
-	}
+	if (!Character || !Character->IsLocallyControlled() || !Character->IsPlayerControlled()) return;
 
+	// The local montage and the replicated reload can finish in either order.
+	const bool bShouldAim = bAimingButtonPressed && EquippedWeapon && !Character->IsDead() &&
+		!Character->GetDisableGameplayInput() && !bLocallyReloading && CombatState == ECombatState::ECS_Unoccupied;
+	if (bShouldAim == bPredictedAiming) return;
 
+	bPredictedAiming = bShouldAim;
+	bAiming = bShouldAim;
+	ServerSetAiming(bShouldAim);
+	Character->GetCharacterMovement()->MaxWalkSpeed = bShouldAim ? AimingWalkSpeed : BaseWalkSpeed;
+	if (EquippedWeapon && EquippedWeapon->GetWeaponType() == EWeaponType::EWT_SniperRifle)
+	{
+		Character->ShowSniperScopeWidget(bShouldAim);
+	}
 }
+
 void UCombatComponent::SetSprinting(bool bIsSprinting)
 {
 	if (Character == nullptr)
@@ -556,9 +552,10 @@ void UCombatComponent::LocalShotgunFire(const TArray<FVector_NetQuantize>& Trace
 	if (CombatState == ECombatState::ECS_Reloading || CombatState == ECombatState::ECS_Unoccupied)
 	{
 		bLocallyReloading = false;
-		Character->PlayFireMontage(bAiming);
-		Shotgun->FireShotgun(TraceHitTarget);	
 		CombatState = ECombatState::ECS_Unoccupied;
+		RefreshLocalAim();
+		Character->PlayFireMontage(bAiming);
+		Shotgun->FireShotgun(TraceHitTarget);
 
 	}
 }
@@ -688,8 +685,7 @@ void UCombatComponent::OnRep_Aiming()
 {
 	if (Character && Character->IsLocallyControlled())
 	{
-		bAiming = bAimingButtonPressed;
-
+		bAiming = bPredictedAiming;
 	}
 }
 void UCombatComponent::OnRep_Sprinting()
@@ -803,16 +799,10 @@ void UCombatComponent::Reload()
 
 	if (CarriedAmmo > 0 && CombatState == ECombatState::ECS_Unoccupied && EquippedWeapon && !EquippedWeapon->IsFull() && !bLocallyReloading)
 	{
-		bool bHideSniperScope = Character && Character->IsLocallyControlled() && bAiming && EquippedWeapon && EquippedWeapon->GetWeaponType() == EWeaponType::EWT_SniperRifle;
-		if (bHideSniperScope)
-		{
-			Character->ShowSniperScopeWidget(false);
-			SetAiming(false);
-		}
-
+		bLocallyReloading = true;
+		RefreshLocalAim();
 		ServerReload();
 		HandleReload();
-		bLocallyReloading = true;
 	}
 	
 }
@@ -847,6 +837,7 @@ void UCombatComponent::FinishReloading()
 		CombatState = ECombatState::ECS_Unoccupied;
 		UpdateAmmoValues();
 	}
+	RefreshLocalAim();
 	if (bFireButtonPressed)
 	{
 		Fire();
@@ -865,10 +856,15 @@ void UCombatComponent::CancelReload()
 	{
 		Character->GetWorldTimerManager().ClearTimer(AIReloadTimerHandle);
 		CombatState = ECombatState::ECS_Unoccupied;
+		RefreshLocalAim();
 		if (bFireButtonPressed && Character->IsLocallyControlled())
 		{
 			Fire();
 		}
+	}
+	else if (!Character->HasAuthority())
+	{
+		RefreshLocalAim();
 	}
 }
 
@@ -909,7 +905,7 @@ void UCombatComponent::ServerReload_Implementation()
 	
 }
 
-void UCombatComponent::OnRep_CombatState()
+void UCombatComponent::OnRep_CombatState(ECombatState PreviousState)
 {
 	if (Character)
 	{
@@ -918,12 +914,17 @@ void UCombatComponent::OnRep_CombatState()
 	switch (CombatState)
 	{
 	case ECombatState::ECS_Unoccupied:
+		if (PreviousState == ECombatState::ECS_Reloading)
+		{
+			RefreshLocalAim();
+		}
 		if (bFireButtonPressed)
 		{
 			Fire();
 		}
 		break;
 	case ECombatState::ECS_Reloading:
+		RefreshLocalAim();
 		if (Character && !Character->IsLocallyControlled())
 		{
 			HandleReload();

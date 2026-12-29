@@ -146,7 +146,8 @@ void UMultiplayerSessionsSubsystem::StartSession()
 
 void UMultiplayerSessionsSubsystem::SetNumOfPlayersInSession(int32 NumOfPlayers)
 {
-	if (!SessionInterface.IsValid())
+	// A standalone lobby may have an online interface but no hosted session.
+	if (!SessionInterface.IsValid() || !LastSessionSettings.IsValid())
 	{
 		return;
 	}

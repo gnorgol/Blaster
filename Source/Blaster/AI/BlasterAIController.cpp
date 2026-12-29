@@ -3,6 +3,7 @@
 #include "Blaster/BlasterComponents/CombatComponent.h"
 #include "Blaster/BlasterTypes/Team.h"
 #include "Blaster/Character/BlasterCharacter.h"
+#include "Blaster/Character/BlasterSkins.h"
 #include "Blaster/PlayerState/BlasterPlayerState.h"
 #include "Blaster/Weapon/Weapon.h"
 #include "Blaster/Pickups/Pickup.h"
@@ -92,6 +93,14 @@ void ABlasterAIController::OnPossess(APawn* InPawn)
 	}
 	if (BotCharacter)
 	{
+		if (BotSkinId.IsNone())
+		{
+			if (const auto* Catalog = UBlasterSkinCatalog::LoadCatalog())
+			{
+				BotSkinId = Catalog->ChooseBotSkin(GetWorld());
+			}
+		}
+		BotCharacter->SetSkin(BotSkinId);
 		GetPathFollowingComponent()->SetBlockDetection(35.f, 0.2f, 5);
 		UCharacterMovementComponent* Movement = BotCharacter->GetCharacterMovement();
 		Movement->GetNavMovementProperties()->bUseAccelerationForPaths = true;

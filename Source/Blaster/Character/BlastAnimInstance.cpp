@@ -45,17 +45,27 @@ void UBlastAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	bLocallyControlled = BlasterCharacter->IsLocallyControlled();
 	const bool bUsesPlayerAim = bLocallyControlled && BlasterCharacter->IsPlayerControlled();
 
-	// Offset Yaw for Strafing
-	FRotator AimRotation = BlasterCharacter->GetBaseAimRotation();
-	FRotator MovementRotation = UKismetMathLibrary::MakeRotFromX(BlasterCharacter->GetVelocity());
-	FRotator DeltaRot = UKismetMathLibrary::NormalizedDeltaRotator(MovementRotation, AimRotation);
-	DeltaRotation = FMath::RInterpTo(DeltaRotation, DeltaRot, DeltaTime, 6.f);
-	YawOffset = DeltaRotation.Yaw;
+	if (!bWeaponEquipped)
+	{
+		// The lobby blend spaces expect signed horizontal direction in pawn
+		// space, including on simulated proxies that have no local input.
+		const FVector LocalVelocity = BlasterCharacter->GetActorQuat().UnrotateVector(Velocity);
+		YawOffset = Speed > 1.f ? FMath::RadiansToDegrees(FMath::Atan2(LocalVelocity.Y, LocalVelocity.X)) : 0.f;
+		DeltaRotation = FRotator(0.f, YawOffset, 0.f);
+	}
+	else
+	{
+		const FRotator AimRotation = BlasterCharacter->GetBaseAimRotation();
+		const FRotator MovementRotation = UKismetMathLibrary::MakeRotFromX(BlasterCharacter->GetVelocity());
+		const FRotator DeltaRot = UKismetMathLibrary::NormalizedDeltaRotator(MovementRotation, AimRotation);
+		DeltaRotation = FMath::RInterpTo(DeltaRotation, DeltaRot, DeltaTime, 6.f);
+		YawOffset = DeltaRotation.Yaw;
+	}
 
 	CharacterRotationLastFrame = CharacterRotation;
 	CharacterRotation = BlasterCharacter->GetActorRotation();
 	const FRotator Delta = UKismetMathLibrary::NormalizedDeltaRotator(CharacterRotation, CharacterRotationLastFrame);
-	const float Target = Delta.Yaw / DeltaTime;
+	const float Target = DeltaTime > SMALL_NUMBER ? Delta.Yaw / DeltaTime : 0.f;
 	const float Interp = FMath::FInterpTo(Lean, Target, DeltaTime, 6.f);
 	Lean = FMath::Clamp(Interp, -90.f, 90.f);
 
