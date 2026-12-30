@@ -10,6 +10,7 @@
 #include "Blaster/BlasterTypes/CombatState.h"
 #include "Blaster/BlasterTypes/Team.h"
 #include <PlayerMappableInputConfig.h>
+#include "BlasterSkins.h"
 #include "BlasterCharacter.generated.h"
 
 
@@ -44,10 +45,13 @@ public:
 	virtual void PostInitializeComponents() override;
 	virtual void PawnClientRestart() override;
 	FName GetSkinId() const { return SkinId; }
-	void SetSkin(FName Id);
+	void SetSkin(FName Id, FBlasterStyle Style = {});
+	const FBlasterStyle& GetSkinStyle() const { return SkinStyle; }
+	void PreviewStyle(const FBlasterStyle& Style);
+	void EndStylePreview();
 
 	UFUNCTION(Server, Reliable)
-	void ServerSelectSkin(FName Id);
+	void ServerSelectSkin(FName Id, FBlasterStyle Style);
 	void PlayFireMontage(bool bAiming);
 	virtual void OnRep_ReplicatedMovement() override;
 	virtual void Destroyed() override;
@@ -261,6 +265,30 @@ private:
 	void OnRep_SkinId();
 
 	void ApplySkin();
+
+	UPROPERTY(ReplicatedUsing = OnRep_SkinStyle)
+	FBlasterStyle SkinStyle;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UStaticMeshComponent> Eyewear;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UStaticMeshComponent> Headwear;
+
+	UPROPERTY(Transient)
+	TMap<FName, FBlasterSkinMesh> ActiveMeshes;
+
+	bool bModularClothes = false;
+	int32 AppliedOutfit = INDEX_NONE;
+	int32 AppliedHaircut = INDEX_NONE;
+	void RefreshOutfit(const FBlasterSkin& Skin, const FBlasterStyle& Style);
+	void ApplyHeadwear(USkeletalMeshComponent* Face, const FBlasterStyle& Style);
+
+	TOptional<FBlasterStyle> PreviewOverride;
+
+	UFUNCTION()
+	void OnRep_SkinStyle();
+	void ApplyEyewear(USkeletalMeshComponent* Face, uint8 Model);
 
 	UPROPERTY(VisibleAnywhere, Category = Camera)
 		USpringArmComponent* SpringArm;

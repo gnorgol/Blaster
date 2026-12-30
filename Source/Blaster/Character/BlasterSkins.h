@@ -92,6 +92,57 @@ public:
 	FName ChooseBotSkin(UWorld* World) const;
 };
 
+// Zero always means the original catalog appearance. Only indices cross the network.
+USTRUCT()
+struct BLASTER_API FBlasterStyle
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	uint8 Top = 0;
+	UPROPERTY()
+	uint8 Bottom = 0;
+	UPROPERTY()
+	uint8 Shoes = 0;
+	UPROPERTY()
+	uint8 Hair = 0;
+	UPROPERTY()
+	uint8 Eyes = 0;
+	UPROPERTY()
+	uint8 Shave = 0;
+	UPROPERTY()
+	uint8 Glasses = 0;
+
+	// Kept for migration of old local saves. Never accepted as a network selection.
+	UPROPERTY(NotReplicated)
+	uint8 Outfit = 0;
+	UPROPERTY()
+	uint8 Shirt = 0;
+	UPROPERTY()
+	uint8 Pants = 0;
+	UPROPERTY()
+	uint8 Footwear = 0;
+	UPROPERTY()
+	uint8 Hat = 0;
+	UPROPERTY()
+	uint8 HatColor = 0;
+	UPROPERTY()
+	uint8 Haircut = 0;
+
+	static constexpr uint8 LastHaircut = 20;
+	static constexpr uint8 LastPiece = 8;
+	using FField = uint8 FBlasterStyle::*;
+	static uint8 DefaultTop(FName Id);
+	static bool Available(FName Id, FField Field, uint8 Choice);
+	uint8 Selected(FName Id, FField Field) const;
+	bool Fits(FName Id) const;
+	void ShuffleOutfit(FName Id);
+	void Migrate(FName Id);
+
+	bool IsValid() const;
+	static FLinearColor Fabric(uint8 Index);
+};
+
 UCLASS()
 class BLASTER_API UBlasterSkinSave : public USaveGame
 {
@@ -102,5 +153,11 @@ public:
 	FName SelectedSkin;
 
 	static FName Read();
-	static bool Write(FName Id);
+	static FBlasterStyle ReadStyle(FName Id);
+	static bool Write(FName Id, const FBlasterStyle& Style);
+
+private:
+	UPROPERTY()
+	TMap<FName, FBlasterStyle> Styles;
+	static UBlasterSkinSave* LoadProfile();
 };

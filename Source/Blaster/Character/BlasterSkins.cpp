@@ -2,6 +2,7 @@
 
 #include "BlasterCharacter.h"
 #include "Animation/AnimInstance.h"
+#include "Algo/Find.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/LODSyncComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -14,7 +15,13 @@
 
 namespace
 {
-	const FString SkinSlot(TEXT("BlasterSkin"));
+	FString SkinSlot()
+	{
+#if WITH_DEV_AUTOMATION_TESTS
+		if (FParse::Param(FCommandLine::Get(), TEXT("BlasterTestProfile"))) return TEXT("BlasterSkinAutomation");
+#endif
+		return TEXT("BlasterSkin");
+	}
 
 	void ReplaceMaterials(UMeshComponent* Component, const TArray<TObjectPtr<UMaterialInterface>>& Materials)
 	{
@@ -58,23 +65,34 @@ FName UBlasterSkinCatalog::ChooseBotSkin(UWorld* World) const
 	return Skins[Candidates[FMath::RandHelper(Candidates.Num())]].SkinId;
 }
 
-FName UBlasterSkinSave::Read()
+UBlasterSkinSave* UBlasterSkinSave::LoadProfile()
 {
-	if (UGameplayStatics::DoesSaveGameExist(SkinSlot, 0))
+	if (UGameplayStatics::DoesSaveGameExist(SkinSlot(), 0))
 	{
-		if (const auto* Save = Cast<UBlasterSkinSave>(UGameplayStatics::LoadGameFromSlot(SkinSlot, 0)))
-		{
-			return Save->SelectedSkin;
-		}
+		if (auto* Save = Cast<UBlasterSkinSave>(UGameplayStatics::LoadGameFromSlot(SkinSlot(), 0))) return Save;
 	}
-	return NAME_None;
+	return NewObject<UBlasterSkinSave>();
 }
 
-bool UBlasterSkinSave::Write(FName Id)
+FName UBlasterSkinSave::Read()
 {
-	auto* Save = NewObject<UBlasterSkinSave>();
+	return LoadProfile()->SelectedSkin;
+}
+
+FBlasterStyle UBlasterSkinSave::ReadStyle(FName Id)
+{
+	auto Style = LoadProfile()->Styles.FindRef(Id);
+	Style.Migrate(Id);
+	return Style.Fits(Id) ? Style : FBlasterStyle{};
+}
+
+bool UBlasterSkinSave::Write(FName Id, const FBlasterStyle& Style)
+{
+	if (Id.IsNone() || !Style.Fits(Id)) return false;
+	auto* Save = LoadProfile();
 	Save->SelectedSkin = Id;
-	return UGameplayStatics::SaveGameToSlot(Save, SkinSlot, 0);
+	Save->Styles.Add(Id, Style);
+	return UGameplayStatics::SaveGameToSlot(Save, SkinSlot(), 0);
 }
 
 void ABlasterCharacter::PawnClientRestart()
@@ -84,22 +102,26 @@ void ABlasterCharacter::PawnClientRestart()
 	const auto* Catalog = UBlasterSkinCatalog::LoadCatalog();
 	if (!Catalog || Catalog->Skins.IsEmpty()) return;
 	const FName Saved = UBlasterSkinSave::Read();
-	ServerSelectSkin(Catalog->FindIndex(Saved) != INDEX_NONE ? Saved : Catalog->Skins[0].SkinId);
+	const FName Id = Catalog->FindIndex(Saved) != INDEX_NONE ? Saved : Catalog->Skins[0].SkinId;
+	ServerSelectSkin(Id, UBlasterSkinSave::ReadStyle(Id));
 }
 
-void ABlasterCharacter::ServerSelectSkin_Implementation(FName Id)
+void ABlasterCharacter::ServerSelectSkin_Implementation(FName Id, FBlasterStyle Style)
 {
-	if (IsPlayerControlled()) SetSkin(Id);
+	if (IsPlayerControlled()) SetSkin(Id, Style);
 }
 
-void ABlasterCharacter::SetSkin(FName Id)
+void ABlasterCharacter::SetSkin(FName Id, FBlasterStyle Style)
 {
-	if (!HasAuthority() || Id == SkinId) return;
+	if (!HasAuthority() || !Style.Fits(Id)) return;
 	if (!SkinCatalog) SkinCatalog = UBlasterSkinCatalog::LoadCatalog();
 	if (!SkinCatalog || SkinCatalog->FindIndex(Id) == INDEX_NONE) return;
+	const bool bNewSkin = SkinId != Id;
 	SkinId = Id;
+	SkinStyle = Style;
 	ForceNetUpdate();
-	OnRep_SkinId();
+	if (bNewSkin) OnRep_SkinId();
+	else OnRep_SkinStyle();
 }
 
 void ABlasterCharacter::OnRep_SkinId()
@@ -124,32 +146,17 @@ void ABlasterCharacter::ApplySkin()
 	TInlineComponentArray<USkeletalMeshComponent*> Meshes(this);
 	for (USkeletalMeshComponent* Part : Meshes)
 	{
-		if (Part == GetMesh()) continue;
+		if (Part->GetFName() != TEXT("Face")) continue;
 		if (const auto* Spec = Skin.Meshes.Find(Part->GetFName()))
 		{
 			Part->SetSkeletalMesh(Spec->Mesh, true);
-			if (Part->GetFName() == TEXT("Face") && Skin.FaceAnimClass)
+			if (Skin.FaceAnimClass)
 			{
 				Part->SetAnimInstanceClass(Skin.FaceAnimClass);
 			}
 			ReplaceMaterials(Part, Spec->Materials);
 		}
 	}
-	// A Creator outfit occupies Torso alone. Rebuild the bone maps when
-	// switching back to separate trousers and shoes after those slots were empty.
-	const auto* Body = Meshes.FindByPredicate([](const auto* Part) { return Part->GetFName() == TEXT("Body"); });
-	if (Body)
-	{
-		for (USkeletalMeshComponent* Part : Meshes)
-		{
-			const FName Name = Part->GetFName();
-			if (Name == TEXT("Torso") || Name == TEXT("Legs") || Name == TEXT("Feet"))
-			{
-				Part->SetLeaderPoseComponent(Part->GetSkeletalMeshAsset() ? *Body : nullptr, true);
-			}
-		}
-	}
-
 	for (UGroomComponent* Hair : Grooms)
 	{
 		if (const auto* Spec = Skin.Grooms.Find(Hair->GetFName()))
@@ -159,15 +166,157 @@ void ABlasterCharacter::ApplySkin()
 		}
 	}
 
-	// Medium Creator assemblies strip face LODs, but keep the original
-	// numbering on hair and clothing. Mirror the generated Blueprint mappings.
+	AppliedOutfit = INDEX_NONE;
+	AppliedHaircut = 0;
+	OnRep_SkinStyle();
+}
+
+uint8 FBlasterStyle::DefaultTop(FName Id)
+{
+	if (Id == TEXT("Ettore") || Id == TEXT("Walter")) return 1;
+	if (Id == TEXT("Myles")) return 2;
+	if (Id == TEXT("Victor") || Id == TEXT("Ada")) return 3;
+	if (Id == TEXT("Celeste")) return 4;
+	return 0;
+}
+
+void FBlasterStyle::Migrate(FName Id)
+{
+	if (!Outfit || Outfit > LastPiece) return;
+	Shirt = Outfit;
+	Pants = Outfit == 5 ? 1 : Outfit;
+	if (!Footwear && Outfit != DefaultTop(Id)) Footwear = Outfit == 5 || Outfit == 2 ? 1 : Outfit;
+	Outfit = 0;
+}
+
+bool FBlasterStyle::Available(FName Id, FField Field, uint8 Choice)
+{
+	if (!Choice) return true;
+	if (!DefaultTop(Id)) return false;
+	if (Field == &FBlasterStyle::Haircut)
+	{
+		if (Choice <= 6) return true;
+		// Additional grooms are fitted and bound individually to each face.
+		static const TMap<FName, TArray<uint8>> Profiles = {
+			{TEXT("Victor"), {7, 8, 9, 12, 13, 15}},
+			{TEXT("Ettore"), {7, 12, 13, 14, 15, 19}},
+			{TEXT("Myles"), {7, 8, 12, 13, 14, 15}},
+			{TEXT("Walter"), {7, 8, 9, 12, 14, 20}},
+			{TEXT("Ada"), {9, 10, 11, 16, 18, 20}},
+			{TEXT("Celeste"), {10, 11, 12, 16, 17, 18}}
+		};
+		const auto* Cuts = Profiles.Find(Id);
+		return Cuts && Cuts->Contains(Choice);
+	}
+	if (Choice > LastPiece || (Choice == 5 && Field != &FBlasterStyle::Shirt)) return false;
+	const bool bStreet = Id == TEXT("Ada") || Id == TEXT("Celeste");
+	return bStreet ? Choice != 1 && Choice != 2 && Choice != 5 : Choice != 4;
+}
+
+uint8 FBlasterStyle::Selected(FName Id, FField Field) const
+{
+	if (this->*Field) return this->*Field;
+	const uint8 Original = DefaultTop(Id);
+	if (Field == &FBlasterStyle::Footwear)
+	{
+		if (Id == TEXT("Walter")) return 2;
+		if (Id == TEXT("Myles")) return 1;
+	}
+	return Original;
+}
+
+bool FBlasterStyle::Fits(FName Id) const
+{
+	return IsValid() && Available(Id,&FBlasterStyle::Shirt,Shirt)
+		&& Available(Id,&FBlasterStyle::Pants,Pants)
+		&& Available(Id,&FBlasterStyle::Footwear,Footwear)
+		&& Available(Id,&FBlasterStyle::Haircut,Haircut);
+}
+
+void FBlasterStyle::ShuffleOutfit(FName Id)
+{
+	for (FField Field : {&FBlasterStyle::Shirt, &FBlasterStyle::Pants, &FBlasterStyle::Footwear})
+	{
+		TArray<uint8, TInlineAllocator<LastPiece>> Pieces;
+		for (uint8 I=1; I<=LastPiece; ++I)
+			if (Available(Id,Field,I) && I != Selected(Id,Field)) Pieces.Add(I);
+		if (Pieces.Num()) this->*Field = Pieces[FMath::RandHelper(Pieces.Num())];
+	}
+}
+
+void ABlasterCharacter::RefreshOutfit(const FBlasterSkin& Skin, const FBlasterStyle& Style)
+{
+	const FName Id = Skin.SkinId;
+	const uint8 Choices[] = {Style.Selected(Id,&FBlasterStyle::Shirt), Style.Selected(Id,&FBlasterStyle::Pants),
+		Style.Selected(Id,&FBlasterStyle::Footwear)};
+	const bool bFullGroom = Style.Haircut && Skin.LODCount == 3;
+	const int32 Key = Choices[0] | (Choices[1]<<4) | (Choices[2]<<8);
+	const bool bClothesChanged = AppliedOutfit != Key;
+	if (!bClothesChanged && (AppliedHaircut != 0) == (Style.Haircut != 0)) return;
+
+	static const FName Names[] = {TEXT("Torso"), TEXT("Legs"), TEXT("Feet")};
+	if (bClothesChanged)
+	{
+		AppliedOutfit = Key;
+		ActiveMeshes = Skin.Meshes;
+		bool bComplete = Choices[0] != 0;
+		FBlasterSkinMesh Pieces[3];
+		for (int32 I=0; bComplete && I<3; ++I)
+		{
+			const FString Path = FString::Printf(TEXT("/Game/Characters/Skins/Studio/Pieces/%s/SK_%s_%d_%d"),
+				*Id.ToString(),*Id.ToString(),I,Choices[I]);
+			Pieces[I].Mesh = LoadObject<USkeletalMesh>(nullptr,*Path);
+			bComplete = Pieces[I].Mesh != nullptr;
+		}
+		if (bComplete)
+			for (int32 I=0; I<3; ++I) ActiveMeshes.Add(Names[I],Pieces[I]);
+
+		TInlineComponentArray<USkeletalMeshComponent*> Meshes(this);
+		USkeletalMeshComponent* Leader = nullptr;
+		for (auto* Part : Meshes)
+		{
+			const FName Name = Part->GetFName();
+			if (Part == GetMesh() || Name == TEXT("Face")) continue;
+			if (const auto* Spec = ActiveMeshes.Find(Name))
+			{
+				if (Name == TEXT("Body")) Leader = Part;
+				if (Part->GetSkeletalMeshAsset() != Spec->Mesh)
+				{
+					if (Name != TEXT("Body")) Part->SetLeaderPoseComponent(nullptr);
+					Part->SetSkeletalMesh(Spec->Mesh,true);
+				}
+				ReplaceMaterials(Part, Spec->Materials);
+			}
+		}
+		if (Leader && Leader->GetSkeletalMeshAsset())
+		{
+			// Keep the character's own mesh driving animation, sockets and the face.
+			// Only the skin exposed by each garment is drawn, with this person's skin shader.
+			for (int32 LOD=0; LOD<Leader->GetSkeletalMeshAsset()->GetLODNum(); ++LOD)
+			{
+				if (bComplete) Leader->ShowMaterialSection(0,0,false,LOD);
+				else Leader->ShowAllMaterialSections(LOD);
+			}
+			for (auto* Part : Meshes)
+			{
+				if (!Part->GetSkeletalMeshAsset() || !Algo::Find(Names,Part->GetFName())) continue;
+				if (Part->LeaderPoseComponent.Get()!=Leader) Part->SetLeaderPoseComponent(Leader,true);
+				const int32 SkinSlotIndex = Part->GetMaterialIndex(TEXT("ExposedSkin"));
+				if (bComplete && SkinSlotIndex!=INDEX_NONE) Part->SetMaterial(SkinSlotIndex,Leader->GetMaterial(0));
+			}
+		}
+		bModularClothes = bComplete;
+	}
 	if (auto* Sync = FindComponentByClass<ULODSyncComponent>())
 	{
-		// Keep the playable Blueprint's fixed LOD for legacy strand grooms:
-		// their intermediate hair cards are absent at gameplay distance.
+		auto Mapping = Skin.LODMapping;
+		if (bFullGroom) Mapping.FindOrAdd(TEXT("Hair")).Mapping = {0,3,5};
+		if (bModularClothes)
+			for (auto Name : Names)
+				Mapping.FindOrAdd(Name).Mapping = Skin.LODCount == 3 ? TArray<int32>{0,1,2} : TArray<int32>{0,0,0,1,1,1,2,2};
 		Sync->ForcedLOD = Skin.LODMapping.Contains(TEXT("Hair")) ? -1 : 0;
 		Sync->NumLODs = Skin.LODCount;
-		Sync->CustomLODMapping = Skin.LODMapping;
+		Sync->CustomLODMapping = MoveTemp(Mapping);
 		Sync->RefreshSyncComponents();
 	}
 }

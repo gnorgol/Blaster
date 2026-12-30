@@ -166,6 +166,19 @@ ABlasterCharacter::ABlasterCharacter()
 
 	}
 
+	// Keep a stable component name on both peers. Only the style index replicates.
+	Eyewear = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SkinGlasses"));
+	Eyewear->SetupAttachment(GetMesh(), TEXT("head"));
+	Eyewear->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Eyewear->SetCanEverAffectNavigation(false);
+	Eyewear->SetCastShadow(false);
+
+	Headwear = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SkinHat"));
+	Headwear->SetupAttachment(GetMesh(), TEXT("head"));
+	Headwear->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Headwear->SetCanEverAffectNavigation(false);
+	Headwear->SetCastShadow(false);
+
 	//Add the crown mesh to the character head
 	CrownMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CrownMesh"));
 	CrownMesh->SetupAttachment(GetMesh(), FName("head"));
@@ -1123,6 +1136,7 @@ void ABlasterCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 	DOREPLIFETIME_CONDITION(ABlasterCharacter, OverlappingWeapon, COND_OwnerOnly);
 	DOREPLIFETIME(ABlasterCharacter, SkinId);
+	DOREPLIFETIME(ABlasterCharacter, SkinStyle);
 	DOREPLIFETIME(ABlasterCharacter, Health);
 	DOREPLIFETIME(ABlasterCharacter, Shield);
 	DOREPLIFETIME(ABlasterCharacter, Killer);
@@ -1223,9 +1237,10 @@ void ABlasterCharacter::AimPressed(const FInputActionValue& Value)
 {
 	if (!CombatComponent) return;
 
-	// Both edges come through Triggered (Pressed + Released on the mappings).
-	// A release must never be swallowed by a montage or a blocked input state.
-	const bool bPressed = Value.Get<bool>();
+	// IA_Aim sends both Pressed and Released through Triggered. Match their threshold:
+	// a partially released analog trigger can still have a nonzero value.
+	constexpr float AimThreshold = 0.5f;
+	const bool bPressed = Value.GetMagnitude() >= AimThreshold;
 	if (bPressed && (bDisableGameplayInput || !IsWeaponEquipped() ||
 		(CombatComponent->CombatState != ECombatState::ECS_Unoccupied &&
 		 CombatComponent->CombatState != ECombatState::ECS_Reloading))) return;

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AIController.h"
+#include "Blaster/Character/BlasterSkins.h"
 #include "BlasterAIController.generated.h"
 
 UENUM(BlueprintType)
@@ -97,6 +98,7 @@ private:
 	FBotDifficultySettings Settings;
 	int32 BotIndex = 0;
 	FName BotSkinId;
+	FBlasterStyle BotStyle;
 	float TimeSinceTargetAcquired = 0.f;
 	float TimeUntilTargetRefresh = 0.f;
 	float TimeUntilAimRefresh = 0.f;

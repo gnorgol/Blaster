@@ -24,7 +24,7 @@ void UMenuInGame::SetupSkinSelector()
 		SlotOnMenu->SetAnchors(FAnchors(1.f, .5f));
 		SlotOnMenu->SetAlignment(FVector2D(1, 0));
 		SlotOnMenu->SetPosition(FVector2D(-40, -450));
-		SlotOnMenu->SetSize(FVector2D(360, 422));
+		SlotOnMenu->SetSize(FVector2D(360, 498));
 
 		auto Place = [Panel](UWidget* Item, float X, float Y, float Width, float Height)
 		{
@@ -46,7 +46,7 @@ void UMenuInGame::SetupSkinSelector()
 		};
 		auto* Backdrop = WidgetTree->ConstructWidget<UBorder>();
 		Backdrop->SetBrushColor(FLinearColor(.008f, .013f, .024f, .94f));
-		Place(Backdrop, 0, 0, 360, 422);
+		Place(Backdrop, 0, 0, 360, 498);
 		SkinPortrait = WidgetTree->ConstructWidget<UImage>();
 		SkinPortrait->SetVisibility(ESlateVisibility::HitTestInvisible);
 		Place(SkinPortrait, 0, 0, 360, 240);
@@ -76,6 +76,11 @@ void UMenuInGame::SetupSkinSelector()
 		SkinLine->SetColorAndOpacity(FLinearColor(.74f, .8f, .9f));
 		SkinLine->SetWrapTextAt(330.f);
 		Place(SkinLine, 15, 364, 330, 54);
+		EditSkinButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("EditSkin"));
+		if (ResumeButton) EditSkinButton->SetStyle(ResumeButton->GetStyle());
+		EditSkinButton->SetContent(MakeText(NSLOCTEXT("Blaster", "Customize", "PERSONNALISER"), 17));
+		Place(EditSkinButton, 16, 423, 328, 58);
+		EditSkinButton->OnClicked.AddDynamic(this, &ThisClass::OpenStudio);
 	}
 
 	SkinIndex = FMath::Max(0, SkinOptions->FindIndex(UBlasterSkinSave::Read()));
@@ -104,12 +109,13 @@ void UMenuInGame::StepSkin(int32 Direction)
 	SkinLine->SetText(Selection.Catchphrase);
 
 	if (Direction == 0) return;
-	if (!UBlasterSkinSave::Write(Selection.SkinId))
+	const FBlasterStyle Style = UBlasterSkinSave::ReadStyle(Selection.SkinId);
+	if (!UBlasterSkinSave::Write(Selection.SkinId, Style))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Failed to save selected Blaster skin"));
 	}
 	if (auto* Character = Cast<ABlasterCharacter>(GetOwningPlayerPawn()))
 	{
-		Character->ServerSelectSkin(Selection.SkinId);
+		Character->ServerSelectSkin(Selection.SkinId, Style);
 	}
 }

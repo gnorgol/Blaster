@@ -14,7 +14,7 @@
 #include "Misc/AutomationTest.h"
 #include "Tests/AutomationCommon.h"
 
-// Run in a fresh standalone Lobby with the default mouse and keyboard mappings.
+// Run in a fresh standalone Lobby with the default keyboard, mouse and gamepad mappings.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBlasterReloadAimTest, "Blaster.Weapons.ReloadAim",
 	EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
@@ -32,6 +32,12 @@ bool FBlasterReloadAimTest::RunTest(const FString& Parameters)
 		auto Device = IPlatformInputDeviceMapper::Get().GetDefaultInputDevice();
 		PC->InputKey(FInputKeyEventArgs(nullptr, Device, Button, bDown ? IE_Pressed : IE_Released,
 			bDown ? 1.f : 0.f, false, FPlatformTime::Cycles64()));
+	};
+	auto Trigger = [PC](float Pressure)
+	{
+		auto Device = IPlatformInputDeviceMapper::Get().GetDefaultInputDevice();
+		PC->InputKey(FInputKeyEventArgs(nullptr, Device, EKeys::Gamepad_LeftTriggerAxis,
+			Pressure, PC->GetWorld()->GetDeltaSeconds(), 1, FPlatformTime::Cycles64()));
 	};
 	auto After = [](float Delay, TFunction<void()> Callback)
 	{
@@ -57,41 +63,71 @@ bool FBlasterReloadAimTest::RunTest(const FString& Parameters)
 			TestTrue(Label + TEXT(" equipped"), Player->GetEquippedWeapon() == Gun);
 			Combat->PickUpAmmo(Gun->GetWeaponType(), 20);
 		});
-		for (bool bHold : { true, false })
+		After(.15f, [=]() { Trigger(.49f); });
+		After(.15f, [=, this]()
 		{
-			const FString Case = Label + (bHold ? TEXT(" held") : TEXT(" released"));
-			After(.25f, [=]() { Key(EKeys::RightMouseButton, true); });
-			After(.35f, [=, this]()
+			TestFalse(Label + TEXT(" light pressure ignored"), Player->IsAiming());
+			Trigger(.5f);
+		});
+		After(.15f, [=, this]()
+		{
+			TestTrue(Label + TEXT(" aim at trigger threshold"), Player->IsAiming());
+			Trigger(0.f);
+		});
+		After(.15f, [=, this]()
+		{
+			TestFalse(Label + TEXT(" full release clears ADS"), Player->IsAiming());
+		});
+
+		for (bool bGamepad : { false, true })
+		{
+			// A gradual release crosses the mapping threshold before the trigger reaches zero.
+			auto Aim = [=](bool bDown)
 			{
-				TestTrue(Case + TEXT(" start ADS"), Player->IsAiming());
-				Key(EKeys::LeftMouseButton, true);
-			});
-			After(.035f, [=]() { Key(EKeys::LeftMouseButton, false); });
-			After(.22f, [=, this]()
+				if (bGamepad) Trigger(bDown ? 1.f : .2f);
+				else Key(EKeys::RightMouseButton, bDown);
+			};
+			for (bool bHold : { true, false })
 			{
-				TestTrue(Case + TEXT(" shot fired"), Gun->GetCurrentAmmo() < Gun->GetMagCapacity());
-				Key(EKeys::R, true);
-			});
-			After(.12f, [=, this]()
-			{
-				Key(EKeys::R, false);
-				TestTrue(Case + TEXT(" reloading"), Player->IsLocallyReloading());
-				TestFalse(Case + TEXT(" ADS suspended"), Player->IsAiming());
-				if (!bHold) Key(EKeys::RightMouseButton, false);
-			});
-			After(4.f, [=, this]()
-			{
-				TestFalse(Case + TEXT(" reload finished"), Player->IsLocallyReloading());
-				TestEqual(Case + TEXT(" ammo restored"), Gun->GetCurrentAmmo(), Gun->GetMagCapacity());
-				TestEqual(Case + TEXT(" ADS after reload"), Player->IsAiming(), bHold);
-				if (bHold) Key(EKeys::RightMouseButton, false);
-			});
-			After(.85f, [=, this]()
-			{
-				TestFalse(Case + TEXT(" release clears ADS"), Player->IsAiming());
-				TestEqual(Case + TEXT(" walk speed restored"), Player->GetCharacterMovement()->MaxWalkSpeed, WalkSpeed);
-				TestTrue(Case + TEXT(" FOV restored"), FMath::Abs(Player->GetViewCamera()->FieldOfView - DefaultFOV) < 1.f);
-			});
+				const FString Case = Label + (bGamepad ? TEXT(" controller") : TEXT(" mouse")) + (bHold ? TEXT(" held") : TEXT(" released"));
+				After(.25f, [=]() { Aim(true); });
+				After(.35f, [=, this]()
+				{
+					TestTrue(Case + TEXT(" start ADS"), Player->IsAiming());
+					Key(EKeys::LeftMouseButton, true);
+				});
+				After(.035f, [=]() { Key(EKeys::LeftMouseButton, false); });
+				After(.22f, [=, this]()
+				{
+					TestTrue(Case + TEXT(" shot fired"), Gun->GetCurrentAmmo() < Gun->GetMagCapacity());
+					Key(EKeys::R, true);
+				});
+				After(.12f, [=, this]()
+				{
+					Key(EKeys::R, false);
+					TestTrue(Case + TEXT(" reloading"), Player->IsLocallyReloading());
+					TestFalse(Case + TEXT(" ADS suspended"), Player->IsAiming());
+					if (!bHold) Aim(false);
+				});
+				After(4.f, [=, this]()
+				{
+					TestFalse(Case + TEXT(" reload finished"), Player->IsLocallyReloading());
+					TestEqual(Case + TEXT(" ammo restored"), Gun->GetCurrentAmmo(), Gun->GetMagCapacity());
+					TestEqual(Case + TEXT(" ADS after reload"), Player->IsAiming(), bHold);
+					if (bHold) Aim(false);
+				});
+				After(.15f, [=, this]()
+				{
+					TestFalse(Case + TEXT(" release clears ADS"), Player->IsAiming());
+					if (bGamepad) Trigger(0.f);
+				});
+				After(.7f, [=, this]()
+				{
+					TestFalse(Case + TEXT(" ADS stays off"), Player->IsAiming());
+					TestEqual(Case + TEXT(" walk speed restored"), Player->GetCharacterMovement()->MaxWalkSpeed, WalkSpeed);
+					TestTrue(Case + TEXT(" FOV restored"), FMath::Abs(Player->GetViewCamera()->FieldOfView - DefaultFOV) < 1.f);
+				});
+			}
 		}
 	}
 	return true;

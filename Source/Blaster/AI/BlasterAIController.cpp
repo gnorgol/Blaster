@@ -98,9 +98,20 @@ void ABlasterAIController::OnPossess(APawn* InPawn)
 			if (const auto* Catalog = UBlasterSkinCatalog::LoadCatalog())
 			{
 				BotSkinId = Catalog->ChooseBotSkin(GetWorld());
+				if (FBlasterStyle::DefaultTop(BotSkinId))
+				{
+					if (FMath::RandRange(0, 3)) BotStyle.ShuffleOutfit(BotSkinId);
+					if (FMath::RandBool())
+					{
+						TArray<uint8> Cuts;
+						for (uint8 Cut=1; Cut<=FBlasterStyle::LastHaircut; ++Cut)
+							if (FBlasterStyle::Available(BotSkinId,&FBlasterStyle::Haircut,Cut)) Cuts.Add(Cut);
+						if (Cuts.Num()) BotStyle.Haircut = Cuts[FMath::RandHelper(Cuts.Num())];
+					}
+				}
 			}
 		}
-		BotCharacter->SetSkin(BotSkinId);
+		BotCharacter->SetSkin(BotSkinId, BotStyle);
 		GetPathFollowingComponent()->SetBlockDetection(35.f, 0.2f, 5);
 		UCharacterMovementComponent* Movement = BotCharacter->GetCharacterMovement();
 		Movement->GetNavMovementProperties()->bUseAccelerationForPaths = true;
