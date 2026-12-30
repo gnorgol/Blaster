@@ -338,9 +338,9 @@ void UMenuInGame::RefreshStudio()
 
 void UMenuInGame::UpdateStudioStatus()
 {
-	StudioStatus->SetText(FText::FromString(bFacePage && Draft.Hat ?
-		TEXT("La coiffure est masquée sous le couvre-chef.") :
-		TEXT("Les changements restent privés jusqu’à l’enregistrement.")));
+	StudioStatus->SetText(bFacePage && Draft.Hat
+		? FText::FromString(TEXT("La coiffure est masquée sous le couvre-chef."))
+		: FText::GetEmpty());
 }
 
 void UMenuInGame::CaptureStudio()

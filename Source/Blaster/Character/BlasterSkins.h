@@ -51,7 +51,7 @@ struct FBlasterSkin
 	UPROPERTY(EditAnywhere)
 	FText DisplayName;
 
-	// Optional line shown below the name on the selection card.
+	// Retained for existing catalog entries. The selector only displays the name.
 	UPROPERTY(EditAnywhere)
 	FText Catchphrase;
 

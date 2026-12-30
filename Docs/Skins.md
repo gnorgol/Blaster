@@ -16,7 +16,7 @@ Dans **Vêtements**, choisis le **Haut**, le **Bas** et les **Chaussures** sépa
 - Sélectionne séparément une couleur pour le haut, le bas et les chaussures. **Orig.** rétablit le matériau de la pièce.
 - Dans **Visage et accessoires**, la ligne **Coiffure** propose la coupe d’origine et douze variantes MetaHuman. La première rangée reste commune. La seconde propose six coupes ajustées au personnage, par exemple les boucles serrées pour Ada, les vagues 360 pour Walter ou le carré à frange pour Céleste. Le choix d’une coupe réaffiche les cheveux si tu avais choisi **Rasé**.
 - Essaie le bonnet ou la casquette portée dans les deux sens et choisis sa teinte. Pour éviter que les cheveux traversent le tissu, le couvre-chef masque la coiffure. **Aucun** la rétablit. Choisir une coiffure retire aussi le couvre-chef.
-- Choisis la couleur des yeux et des cheveux. La teinte des cheveux s’applique aussi aux sourcils et à la pilosité disponible. **Rasé** sur la ligne des cheveux masque la coiffure.
+- Choisis la couleur des yeux et des cheveux. Sur la ligne **Teinte des cheveux**, **Orig.** reprend la couleur du personnage, quelle que soit la coupe choisie. Une teinte personnalisée s’applique aussi aux sourcils et à la pilosité disponible. **Rasé** sur la ligne des cheveux masque la coiffure.
 - Essaie les montures carrées, rondes ou azur. La ligne **Pilosité** permet de masquer séparément barbe et moustache sur Ettore, Victor et Walter. Myles peut conserver ou retirer sa moustache.
 - **Réinitialiser** rétablit le style d’origine dans l’aperçu. **Annuler** abandonne le brouillon. **Enregistrer** applique le style et le rend visible aux autres joueurs. Chaque personnage a son propre style dans la sauvegarde locale `BlasterSkin`. Le portrait de la fiche reste une image fixe.
 
@@ -107,7 +107,7 @@ Pour ouvrir ou compiler le projet, installe **MetaHuman Creator Core Data** dans
 
 ## Personnaliser la fiche
 
-Ouvre `DA_BlasterSkins`, déplie **Skins** et la dernière entrée. Modifie **Display Name** pour le nom visible, **Accent** pour sa couleur, **Portrait** pour l’image et **Catchphrase** pour une réplique facultative. Vise une phrase de moins de 45 caractères. Enregistre le catalogue avant de lancer une partie.
+Ouvre `DA_BlasterSkins`, déplie **Skins** et la dernière entrée. Modifie **Display Name** pour le nom visible, **Accent** pour sa couleur et **Portrait** pour l’image. Enregistre le catalogue avant de lancer une partie.
 
 Conserve **Skin Id** une fois le personnage publié. Il sert à la sauvegarde et à la sélection en réseau. Un doublon est refusé, même si seule la casse change. Les bots privilégient les visages les moins représentés, peuvent changer de tenue et de coupe et gardent leur apparence à la réapparition. Les joueurs et le serveur doivent utiliser la même version du catalogue.
 

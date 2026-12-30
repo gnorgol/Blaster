@@ -281,6 +281,7 @@ private:
 	bool bModularClothes = false;
 	int32 AppliedOutfit = INDEX_NONE;
 	int32 AppliedHaircut = INDEX_NONE;
+	int32 AppliedHairTint = INDEX_NONE;
 	void RefreshOutfit(const FBlasterSkin& Skin, const FBlasterStyle& Style);
 	void ApplyHeadwear(USkeletalMeshComponent* Face, const FBlasterStyle& Style);
 

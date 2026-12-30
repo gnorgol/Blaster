@@ -196,6 +196,8 @@ bool FBlasterSkinTest::RunTest(const FString& Parameters)
 		if (Hair)
 		{
 			auto* OriginalBinding = (*Hair)->BindingAsset.Get();
+			const auto* Natural = (*Hair)->GetMaterial(0);
+			if (!TestNotNull(Label + TEXT(" original hair material"), Natural)) return false;
 			for (uint8 Cut = 1; Cut <= FBlasterStyle::LastHaircut; ++Cut)
 			{
 				FBlasterStyle Change;
@@ -213,6 +215,34 @@ bool FBlasterSkinTest::RunTest(const FString& Parameters)
 					Binding && Binding != OriginalBinding && Binding->GetTargetSkeletalMesh() == OriginalFace
 					&& Binding->GetName().StartsWith(TEXT("GB_")+Label+TEXT("_"))
 					&& Binding->GetGroom() == (*Hair)->GroomAsset);
+				// Return from a manual dye on the same cut, including cards and distant LODs.
+				Change.Hair = 5;
+				Pawn->SetSkin(Skin.SkinId, Change);
+				auto* Dyed = (*Hair)->GetMaterial(0);
+				float Melanin;
+				TestTrue(Label + TEXT(" blond dye"), Dyed && Dyed->GetScalarParameterValue(FName("hairMelanin"), Melanin)
+					&& FMath::IsNearlyEqual(Melanin, .18f));
+				Change.Hair = 0;
+				Pawn->SetSkin(Skin.SkinId, Change);
+				const auto& Slots = (*Hair)->GroomAsset->GetHairGroupsMaterials();
+				for (int32 I = 0; I < Slots.Num(); ++I)
+				{
+					if (!Slots[I].Material) continue;
+					const FString Case = FString::Printf(TEXT("%s cut %d slot %d "), *Label, Cut, I);
+					const auto* Material = (*Hair)->GetMaterial(I);
+					const auto* Instance = Cast<UMaterialInstanceDynamic>(Material);
+					TestTrue(Case + TEXT(" retains cut textures"), Instance && Instance->Parent == Slots[I].Material);
+					if (!Material) continue;
+					for (FName Key : {FName("hairMelanin"), FName("hairRedness"), FName("WhiteAmount"), FName("Ombre"), FName("Highlights")})
+					{
+						float Expected, Actual;
+						TestTrue(Case + Key.ToString(), Natural->GetScalarParameterValue(Key, Expected)
+							&& Material->GetScalarParameterValue(Key, Actual) && FMath::IsNearlyEqual(Expected, Actual));
+					}
+					FLinearColor Expected, Actual;
+					TestTrue(Case + TEXT(" natural tint"), Natural->GetVectorParameterValue(FName("hairDye"), Expected)
+						&& Material->GetVectorParameterValue(FName("hairDye"), Actual) && Expected.Equals(Actual));
+				}
 			}
 			Pawn->SetSkin(Skin.SkinId);
 			TestTrue(Label + TEXT(" original haircut restored"), (*Hair)->BindingAsset == OriginalBinding);
@@ -415,6 +445,12 @@ bool FBlasterStudioTest::RunTest(const FString& Parameters)
 		if (!FParse::Param(FCommandLine::Get(), TEXT("StudioShots")))
 			FScreenshotRequest::RequestScreenshot(TEXT("SkinSweat.png"),true,false);
 	}, 1.6f));
+	ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Click]{
+		if (!FParse::Param(FCommandLine::Get(), TEXT("StudioShots"))) Click(TEXT("StudioCancel"));
+	}, .6f));
+	ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]{
+		FScreenshotRequest::RequestScreenshot(TEXT("SkinSelector.png"),true,false);
+	}, .5f));
 	ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Menu]{Menu->MenuTeardown();}, .6f));
 	return true;
 }

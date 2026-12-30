@@ -51,6 +51,44 @@ namespace
 		Mat->SetScalarParameterValue(TEXT("IrisSaturation"), Choice == 5 ? .12f : .85f);
 	}
 
+	// All detail levels share a tint, but their material slots can be in a different
+	// order on each cut. Read the character's authored palette, never a preview MID.
+	const UMaterialInterface* OriginalHairColor(const FBlasterSkinGroom& Spec)
+	{
+		const auto& Defaults = Spec.Groom->GetHairGroupsMaterials();
+		for (int32 I = 0; I < FMath::Max(Spec.Materials.Num(), Defaults.Num()); ++I)
+		{
+			const auto* Material = Spec.Materials.IsValidIndex(I) && Spec.Materials[I] ? Spec.Materials[I].Get()
+				: Defaults.IsValidIndex(I) ? Defaults[I].Material.Get() : nullptr;
+			float Melanin;
+			if (Material && Material->GetScalarParameterValue(FName("hairMelanin"), Melanin)) return Material;
+		}
+		return nullptr;
+	}
+
+	void CopyHairColor(UMaterialInstanceDynamic* Target, const UMaterialInterface* Source)
+	{
+		// Copy pigmentation and highlights only. Textures, opacity and card layout
+		// must stay with the selected groom.
+		static const FName Scalars[] = {
+			TEXT("hairMelanin"), TEXT("hairRedness"), TEXT("WhiteAmount"), TEXT("MelaninVariationFine"), TEXT("MelaninVariationRough"),
+			TEXT("Ombre"), TEXT("OmbreShift"), TEXT("OmbreContrast"), TEXT("OmbreIntensity"), TEXT("OmbreMelanin"), TEXT("OmbreRedness"),
+			TEXT("Highlights"), TEXT("HighlightsVariationNumber"), TEXT("HighlightsBlending"), TEXT("HighlightsRootDistance"),
+			TEXT("HighlightsIntensity"), TEXT("HighlightsMelanin"), TEXT("HighlightsRedness")
+		};
+		static const FName Tints[] = { TEXT("hairDye"), TEXT("OmbrehairDye"), TEXT("HighlightshairDye") };
+		for (FName Parameter : Scalars)
+		{
+			float Value;
+			if (Source->GetScalarParameterValue(Parameter, Value)) Target->SetScalarParameterValue(Parameter, Value);
+		}
+		for (FName Parameter : Tints)
+		{
+			FLinearColor Value;
+			if (Source->GetVectorParameterValue(Parameter, Value)) Target->SetVectorParameterValue(Parameter, Value);
+		}
+	}
+
 	void DyeHair(UMaterialInstanceDynamic* Mat, uint8 Choice, bool bFacial)
 	{
 		static constexpr float Melanin[] = {.96f, .61f, .41f, .39f, .18f, .24f};
@@ -194,6 +232,7 @@ void ABlasterCharacter::OnRep_SkinStyle()
 				Part->EmptyOverrideMaterials();
 				Part->SetGroomAsset(Groom, Binding);
 				AppliedHaircut = Style.Haircut;
+				AppliedHairTint = INDEX_NONE;
 			}
 			Part->SetVisibility(!Style.Hat && Style.Hair != 7);
 		}
@@ -204,18 +243,27 @@ void ABlasterCharacter::OnRep_SkinStyle()
 		// Creator grooms supply their own cards and texture layout. Overrides from the
 		// catalog belong to the original cut and can leave unrelated cards transparent.
 		const bool bCustomHair = Key == TEXT("Hair") && Part->GroomAsset && Part->GroomAsset != Spec->Groom;
+		if (bCustomHair)
+		{
+			if (AppliedHairTint == Style.Hair) continue;
+			// A manual dye must not inherit ombre or highlights from the natural shade.
+			if (AppliedHairTint == 0) Part->EmptyOverrideMaterials();
+			AppliedHairTint = Style.Hair;
+		}
+		const auto* Natural = bCustomHair && Style.Hair == 0 ? OriginalHairColor(*Spec) : nullptr;
 		const int32 NumSlots = bCustomHair ? Part->GroomAsset->GetHairGroupsMaterials().Num() : Spec->Materials.Num();
 		for (int32 I = 0; I < NumSlots; ++I)
 		{
 			UMaterialInterface* Base = bCustomHair ? Part->GroomAsset->GetHairGroupsMaterials()[I].Material.Get() : Spec->Materials[I].Get();
 			if (!Base) continue;
-			if (Base && Style.Hair && Style.Hair < 7)
+			if (Natural || (Style.Hair && Style.Hair < 7))
 			{
 				auto*& Instance = Instances.FindOrAdd(Base);
 				if (!Instance)
 				{
 					Instance = GetInstance(Part, I, Base);
-					DyeHair(Instance, Style.Hair, Key != TEXT("Hair"));
+					if (Natural) CopyHairColor(Instance, Natural);
+					else DyeHair(Instance, Style.Hair, Key != TEXT("Hair"));
 				}
 				Base = Instance;
 			}

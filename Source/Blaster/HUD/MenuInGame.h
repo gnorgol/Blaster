@@ -162,9 +162,6 @@ private:
 	TObjectPtr<UTextBlock> SkinName;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UTextBlock> SkinLine;
-
-	UPROPERTY(Transient)
 	TObjectPtr<class UImage> SkinPortrait;
 
 	UPROPERTY(Transient)
