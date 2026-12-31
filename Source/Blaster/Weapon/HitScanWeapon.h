@@ -17,6 +17,8 @@ class BLASTER_API AHitScanWeapon : public AWeapon
 	GENERATED_BODY()
 
 public:
+	DECLARE_DELEGATE_OneParam(FTraceImpact, const FHitResult&);
+	FTraceImpact OnTraceImpact;
 	virtual void Fire(const FVector& HitTarget, EWeaponType WeaponTypes) override;
 	
 protected:

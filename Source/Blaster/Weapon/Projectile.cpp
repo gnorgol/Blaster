@@ -53,6 +53,7 @@ void AProjectile::StartDestroyTimer()
 
 void AProjectile::OnHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
+	OnPracticeImpact.ExecuteIfBound(Hit.ImpactPoint);
 	MulticastIsHitCharacter(OtherActor);
 	Destroy();
 
@@ -74,6 +75,12 @@ void AProjectile::DestroyTimerFinished()
 
 void AProjectile::ExplodeDamage()
 {
+	// Keep the visual explosion but suppress radial damage and physics fields in training.
+	if (OnPracticeImpact.IsBound())
+	{
+		OnPracticeImpact.Execute(GetActorLocation());
+		return;
+	}
 	APawn* FiringPawn = GetInstigator();
 	if (FiringPawn && HasAuthority())
 	{

@@ -28,6 +28,9 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void Destroyed() override;
 
+	// Bound only by the training deck on the authority.
+	DECLARE_DELEGATE_OneParam(FPracticeImpact, const FVector&);
+	FPracticeImpact OnPracticeImpact;
 	bool bUseServerSideRewind = false;
 	FVector_NetQuantize TraceStart;
 	FVector_NetQuantize100 InitialVelocity;

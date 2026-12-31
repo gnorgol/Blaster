@@ -2,6 +2,8 @@
 
 
 #include "LobbyGameMode.h"
+#include "CommandDeck.h"
+#include "Blaster/HUD/BlasterHUD.h"
 #include "GameFramework/GameStateBase.h"
 #include "Components/Button.h"
 #include "MultiplayerSessionsSubsystem.h"
@@ -13,9 +15,21 @@
 #include "GameFramework/PlayerState.h"
 
 
+void ALobbyGameMode::InitializeHUDForPlayer_Implementation(APlayerController* NewPlayer)
+{
+	if (UGameplayStatics::GetCurrentLevelName(this) == TEXT("CommandDeck"))
+	{
+		// Share the match reticle renderer without creating the match overlays.
+		NewPlayer->ClientSetHUD(ABlasterHUD::StaticClass());
+		return;
+	}
+	Super::InitializeHUDForPlayer_Implementation(NewPlayer);
+}
+
 void ALobbyGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	Super::PostLogin(NewPlayer);
+	if (UGameplayStatics::GetCurrentLevelName(this) == TEXT("CommandDeck")) return;
 	
 	int32 NumOfPlayers = GameState.Get()->PlayerArray.Num();
 
@@ -91,6 +105,11 @@ void ALobbyGameMode::TravelToMap(UMultiplayerSessionsSubsystem* Subsystem, bool&
 void ALobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	if (UGameplayStatics::GetCurrentLevelName(this) == TEXT("CommandDeck"))
+	{
+		GetWorld()->SpawnActor<ACommandDeck>();
+		return;
+	}
 
 	APlayerController* PlayerController = GetWorld()->GetFirstPlayerController();
 	if (PlayerController)

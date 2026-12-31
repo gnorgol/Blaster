@@ -2,6 +2,7 @@
 
 
 #include "MenuInGame.h"
+#include "Blaster/GameMode/CommandDeck.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/Button.h"
 #include "MultiplayerSessionsSubsystem.h"
@@ -294,6 +295,12 @@ void UMenuInGame::OnPlayerLeftGame()
 
 void UMenuInGame::ReturnButtonClicked()
 {
+	if (auto* Deck = Cast<ACommandDeck>(UGameplayStatics::GetActorOfClass(this, ACommandDeck::StaticClass())))
+	{
+		MenuTeardown();
+		Deck->Leave();
+		return;
+	}
 	ReturnMainMenuButton->SetIsEnabled(false);
 
 	UWorld* World = GetWorld();

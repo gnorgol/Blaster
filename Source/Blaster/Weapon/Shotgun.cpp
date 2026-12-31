@@ -37,6 +37,7 @@ void AShotgun::FireShotgun(const TArray<FVector_NetQuantize>& HitTargets)
 		{
 			FHitResult HitResult;
 			WeaponTraceHit(HitResult, Start, HitTarget);
+			OnTraceImpact.ExecuteIfBound(HitResult);
 
 			ABlasterCharacter* Character = Cast<ABlasterCharacter>(HitResult.GetActor());
 			if (Character)

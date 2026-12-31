@@ -29,6 +29,13 @@ public:
 	friend class ABlasterCharacter;
 
 	void EquipWeapon(AWeapon* WeaponToEquip);
+	void SetRangeLoadout(uint8 Lane, TSubclassOf<AWeapon> Primary, TSubclassOf<AWeapon> Sidearm);
+	uint8 GetRangeLane() const { return RangeLane; }
+	FIntPoint GetRangeScore() const { return RangeScore; }
+	uint32 GetRangeRound() const { return RangeRound; }
+	void RecordRangeImpact(bool bHit, uint32 Round);
+	UFUNCTION(Server, Reliable)
+	void ServerResetRangeScore();
 	void SwapWeapon();
 
 	
@@ -66,6 +73,7 @@ public:
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	void RefreshLocalAim();
 	void SetSprinting(bool bIsSprinting);
 
@@ -127,6 +135,13 @@ UFUNCTION(NetMulticast, Reliable)
 	void EquipSecondaryWeapon(AWeapon* WeaponToEquip);
 
 private:
+	UPROPERTY(ReplicatedUsing=OnRep_AtRange)
+	uint8 RangeLane = 0;
+	UPROPERTY(Replicated)
+	FIntPoint RangeScore = FIntPoint::ZeroValue;
+	uint32 RangeRound = 0;
+	UFUNCTION()
+	void OnRep_AtRange(uint8 PreviousLane);
 	void CompleteSwap(bool bInterrupted);
 	bool bSwapAttached = false;
 	bool bGrenadeLaunched = true;

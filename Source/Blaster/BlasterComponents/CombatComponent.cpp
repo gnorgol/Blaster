@@ -103,10 +103,10 @@ void UCombatComponent::SetHUDCrosshair(float DeltaTime)
 		return;
 	}
 
-	PlayerController = PlayerController == nullptr ? Cast<ABlasterPlayerController>(Character->Controller) : PlayerController;
-	if (PlayerController)
+	// The range and the match use different controllers but share ABlasterHUD.
+	if (auto* LocalPC = Cast<APlayerController>(Character->Controller))
 	{
-		HUD = HUD == nullptr ? Cast<ABlasterHUD>(PlayerController->GetHUD()) : HUD;
+		HUD = Cast<ABlasterHUD>(LocalPC->GetHUD());
 		if (HUD)
 		{
 
@@ -450,7 +450,7 @@ void UCombatComponent::InitializeCarriedAmmo()
 
 void UCombatComponent::TraceUnderCrosshair(FHitResult& TraceHitResult)
 {
-	FVector2D ViewportSize;
+	FVector2D ViewportSize = FVector2D::ZeroVector;
 	if (GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->GetViewportSize(ViewportSize);
@@ -466,6 +466,13 @@ void UCombatComponent::TraceUnderCrosshair(FHitResult& TraceHitResult)
 		CrosshairWorldDirection
 	);
 
+	if (RangeLane && (!bScreenToWorld || ViewportSize.IsNearlyZero()) && Character && Character->Controller)
+	{
+		FRotator View;
+		Character->Controller->GetPlayerViewPoint(CrosshairWorldPosition, View);
+		CrosshairWorldDirection = View.Vector();
+		bScreenToWorld = true;
+	}
 	if (bScreenToWorld)
 	{
 		FVector Start = CrosshairWorldPosition;
@@ -603,12 +610,105 @@ void UCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 
 	DOREPLIFETIME(UCombatComponent, EquippedWeapon);
 	DOREPLIFETIME(UCombatComponent, SecondaryWeapon);
+	DOREPLIFETIME(UCombatComponent, RangeLane);
+	DOREPLIFETIME_CONDITION(UCombatComponent, RangeScore, COND_OwnerOnly);
 	DOREPLIFETIME(UCombatComponent, bAiming);
 	DOREPLIFETIME(UCombatComponent, AIAimTarget);
 	DOREPLIFETIME_CONDITION(UCombatComponent, CarriedAmmo, COND_OwnerOnly);
 	DOREPLIFETIME(UCombatComponent, CombatState);
 	DOREPLIFETIME(UCombatComponent, GrenadeAmount);
 	DOREPLIFETIME(UCombatComponent, bIsSpriting);
+}
+
+void UCombatComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (RangeLane && Character && Character->HasAuthority() && EndPlayReason == EEndPlayReason::Destroyed)
+	{
+		if (IsValid(EquippedWeapon)) EquippedWeapon->Destroy();
+		if (IsValid(SecondaryWeapon)) SecondaryWeapon->Destroy();
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void UCombatComponent::RecordRangeImpact(bool bHit, uint32 Round)
+{
+	// A delayed detonation must not enter the next drill.
+	if (!RangeLane || Round != RangeRound || !GetOwner()->HasAuthority()) return;
+	if (bHit) ++RangeScore.X;
+	++RangeScore.Y;
+}
+
+void UCombatComponent::ServerResetRangeScore_Implementation()
+{
+	if (!RangeLane) return;
+	RangeScore = FIntPoint::ZeroValue;
+	++RangeRound;
+}
+
+void UCombatComponent::SetRangeLoadout(uint8 Lane, TSubclassOf<AWeapon> Primary, TSubclassOf<AWeapon> Sidearm)
+{
+	if (!Character || !Character->HasAuthority() || Lane == RangeLane) return;
+	const uint8 PreviousLane = RangeLane;
+	if (PreviousLane)
+	{
+		CombatState = ECombatState::ECS_Unoccupied;
+		bAiming = false;
+		CarriedAmmo = GrenadeAmount = 0;
+		bGrenadeLaunched = true;
+		if (IsValid(EquippedWeapon)) EquippedWeapon->Destroy();
+		if (IsValid(SecondaryWeapon)) SecondaryWeapon->Destroy();
+		EquippedWeapon = SecondaryWeapon = nullptr;
+		RangeLane = 0;
+		RangeScore = FIntPoint::ZeroValue;
+		++RangeRound;
+		OnRep_AtRange(PreviousLane);
+		Character->ForceNetUpdate();
+	}
+	if (!Lane || !Primary || !Sidearm || EquippedWeapon || SecondaryWeapon ||
+		CombatState != ECombatState::ECS_Unoccupied) return;
+
+	FActorSpawnParameters Params;
+	Params.Owner = Character;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	auto Spawn = [&](TSubclassOf<AWeapon> Class)
+	{
+		return GetWorld()->SpawnActor<AWeapon>(Class, Character->GetActorLocation(), FRotator::ZeroRotator, Params);
+	};
+	AWeapon* First = Spawn(Primary);
+	AWeapon* Second = Spawn(Sidearm);
+	if (!First || !Second)
+	{
+		if (First) First->Destroy();
+		if (Second) Second->Destroy();
+		return;
+	}
+	RangeLane = Lane;
+	GrenadeAmount = Primary.GetDefaultObject()->GetWeaponType() == EWeaponType::EWT_RocketLauncher ? MaxGrenadeAmount : 0;
+	for (AWeapon* Gun : {First, Second})
+	{
+		Gun->bDestroyWeapon = true;
+		CarriedAmmoMap.Add(Gun->GetWeaponType(), MaxCarriedAmmo);
+		EquipWeapon(Gun);
+	}
+	Character->ForceNetUpdate();
+}
+
+void UCombatComponent::OnRep_AtRange(uint8 PreviousLane)
+{
+	if (!PreviousLane || !Character) return;
+	ShowAttachedGrenade(false);
+	if (Character->IsLocallyControlled() && bPredictedAiming) Character->ShowSniperScopeWidget(false);
+	// Leaving during automatic fire, ADS, reload or swap must restore unarmed movement.
+	Character->GetWorldTimerManager().ClearTimer(FireTimerHandle);
+	bCanFire = true;
+	bFireButtonPressed = bAimingButtonPressed = bPredictedAiming = bLocallyReloading = false;
+	Character->bFinishedSwapping = true;
+	Character->StopAnimMontage();
+	Character->bUseControllerRotationYaw = RangeLane != 0;
+	Character->GetCharacterMovement()->bOrientRotationToMovement = RangeLane == 0;
+	Character->GetCharacterMovement()->MaxWalkSpeed = bIsSpriting ? SprintingSpeed : BaseWalkSpeed;
+	CurrentFOV = DefaultFOV;
+	if (Character->GetViewCamera()) Character->GetViewCamera()->SetFieldOfView(DefaultFOV);
 }
 
 void UCombatComponent::EquipWeapon(AWeapon* WeaponToEquip)
@@ -640,6 +740,7 @@ void UCombatComponent::SwapWeapon()
 
 	bSwapAttached = false;
 	CombatState = ECombatState::ECS_SwappingWeapon;
+	if (RangeLane) RefreshLocalAim();
 	Character->bFinishedSwapping = false;
 	if (!Character->PlaySwapMontage())
 	{
@@ -940,6 +1041,7 @@ void UCombatComponent::OnRep_CombatState(ECombatState PreviousState)
 		}
 		break;
 	case ECombatState::ECS_SwappingWeapon:
+		if (RangeLane) RefreshLocalAim();
 		// The server refused any reload predicted before this swap.
 		bLocallyReloading = false;
 		if (Character)

@@ -33,10 +33,10 @@ void ABlasterLobbyPlayerController::SetupInputComponent()
 
 void ABlasterLobbyPlayerController::BeginPlay()
 {
-	if (ChatWidgetClass)
+	Super::BeginPlay();
+	if (IsLocalController() && ChatWidgetClass)
 	{
-		APlayerController* LocalPlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
-		ChatWidget = CreateWidget<UChatBox>(LocalPlayerController, ChatWidgetClass);
+		ChatWidget = CreateWidget<UChatBox>(this, ChatWidgetClass);
 
 		if (ChatWidget)
 		{

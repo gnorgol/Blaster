@@ -31,6 +31,7 @@ void AHitScanWeapon::Fire(const FVector& HitTarget, EWeaponType WeaponTypes)
 
 		FHitResult HitResult;
 		WeaponTraceHit(HitResult, Start, HitTarget);
+		OnTraceImpact.ExecuteIfBound(HitResult);
 
 		ABlasterCharacter* BlasterCharacter = Cast<ABlasterCharacter>(HitResult.GetActor());
 		if (BlasterCharacter && InstigatorController)
