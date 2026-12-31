@@ -10,6 +10,8 @@
 #include "Components/ScrollBox.h"
 #include <Kismet/GameplayStatics.h>
 #include <Blaster/GameMode/LobbyGameMode.h>
+#include "Blaster/GameMode/CommandDeck.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerState.h"
 
 
@@ -49,6 +51,9 @@ void ABlasterLobbyPlayerController::BeginPlay()
 
 void ABlasterLobbyPlayerController::ShowRetunToMainMenu()
 {
+	for (TActorIterator<ACommandDeck> Deck(GetWorld()); Deck; ++Deck)
+		if (Deck->CancelFitting(this)) return;
+
 	if (MenuInGameWidgetClass == nullptr)
 	{
 		return;
@@ -72,6 +77,8 @@ void ABlasterLobbyPlayerController::ShowRetunToMainMenu()
 
 void ABlasterLobbyPlayerController::ShowOrHideChat()
 {
+	for (TActorIterator<ACommandDeck> Deck(GetWorld()); Deck; ++Deck)
+		if (Deck->IsFitting(this)) return;
 	UE_LOG(LogTemp, Warning, TEXT("ShowOrHideChat"));
 	if (ChatWidget)
 	{

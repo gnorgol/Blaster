@@ -6,6 +6,7 @@
 #include "Blaster/Weapon/ProjectileGrenade.h"
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWave.h"
+#include "Animation/AnimSequence.h"
 #include "Components/PrimitiveComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Components/TextRenderComponent.h"
@@ -76,6 +77,8 @@ ACommandDeck::ACommandDeck()
 	static ConstructorHelpers::FObjectFinder<USoundWave> Closing(TEXT("/Game/Maps/CommandDeck/SW_OrionDoorClose"));
 	DoorOpenSound = Opening.Object;
 	DoorCloseSound = Closing.Object;
+	static ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(TEXT("/Game/Blueprints/Mannequins/Animations/Manny/MM_Idle"));
+	FittingIdle = Idle.Object;
 	static ConstructorHelpers::FClassFinder<AWeapon> SMG(TEXT("/Game/Blueprints/Weapon/BP_SubmachineGun"));
 	static ConstructorHelpers::FClassFinder<AWeapon> Pistol(TEXT("/Game/Blueprints/Weapon/BP_Pistol"));
 	static ConstructorHelpers::FClassFinder<AWeapon> Pump(TEXT("/Game/Blueprints/Weapon/BP_Shotgun"));
@@ -105,6 +108,7 @@ void ACommandDeck::BeginPlay()
 		for (FName Tag : It->Tags)
 		{
 			if (Tag == "AtlasPanel") AtlasPanel.Add(*It);
+			else if (Tag == "FittingBoard") FittingBoard.Add(*It, It->GetActorTransform());
 			else Instruments.Add(Tag, *It);
 		}
 	}
@@ -178,6 +182,7 @@ void ACommandDeck::BeginPlay()
 
 void ACommandDeck::EndPlay(const EEndPlayReason::Type Reason)
 {
+	EndFitting(false);
 	if (RangeSpawnHandle.IsValid()) GetWorld()->RemoveOnActorSpawnedHandler(RangeSpawnHandle);
 	if (Sessions)
 	{
@@ -202,6 +207,7 @@ void ACommandDeck::Display(FName Id, const FString& Text)
 
 void ACommandDeck::Refresh()
 {
+	WardrobeSign();
 	const auto* GS = GetWorld()->GetGameState();
 	const int32 Count = GS ? GS->PlayerArray.Num() : 0;
 	if (Crew != Count)
@@ -223,7 +229,7 @@ void ACommandDeck::Refresh()
 	Display("HostKeys", Online ? TEXT("COMMANDANT CONNECTE") :
 		Nearby == "Host" ? (bPad ? TEXT("[X] OUVRIR    [G/D] PLACES") : TEXT("[E] OUVRIR    [R] PLACES")) : TEXT("APPROCHEZ POUR CREER"));
 	Display("Launch", !HasAuthority() ? TEXT("EN ATTENTE DE L'HOTE") :
-		!bHosting ? TEXT("OUVRIR LA SESSION EN 01") :
+		!bHosting ? TEXT("CREEZ UNE SESSION") :
 		Nearby == "Launch" ? TEXT("[E] LANCER LA PARTIE") : TEXT("APPROCHEZ POUR LANCER"));
 	if (Online)
 	{
@@ -293,26 +299,30 @@ void ACommandDeck::Tick(float DeltaSeconds)
 		Atlas->SetActorRotation(FRotator(0., Yaw, 0.));
 	}
 	auto* PC = GetGameInstance()->GetFirstLocalPlayerController();
-	if (!PC || !PC->GetPawn() || !Sessions) return;
+	if (!PC || !PC->GetPawn() || !Sessions)
+	{
+		EndFitting(false);
+		return;
+	}
 	const FVector P = PC->GetPawn()->GetActorLocation();
 	// Hide the suspended panel locally while the follow camera crosses it.
 	// Use its footprint so that looking up or down cannot clip the lettering.
-	if (const auto* Panel = Instruments.FindRef("AtlasScreen").Get())
+	if (const auto* Screen = Instruments.FindRef("AtlasScreen").Get())
 	{
 		FVector Camera;
 		FRotator View;
 		PC->GetPlayerViewPoint(Camera, View);
-		const FBox Bounds = Panel->GetComponentsBoundingBox(true).ExpandBy(12.);
+		const FBox Bounds = Screen->GetComponentsBoundingBox(true).ExpandBy(12.);
 		const FVector End(P.X, P.Y, Bounds.GetCenter().Z);
 		Camera.Z = End.Z;
 		const bool Occluded = FMath::LineBoxIntersection(Bounds, Camera, End, End - Camera);
-		if (Panel->IsHidden() != Occluded)
+		if (Screen->IsHidden() != Occluded)
 		{
 			for (const auto& Part : AtlasPanel)
 				if (auto* Actor = Part.Get()) Actor->SetActorHiddenInGame(Occluded);
 		}
 	}
-	const bool Active = !PC->ShouldShowMouseCursor() && Operation == EOperation::Idle;
+	const bool Active = (FittingController.IsValid() || !PC->ShouldShowMouseCursor()) && Operation == EOperation::Idle;
 	auto Pressed = [PC, Active](FKey Key, FKey Pad)
 	{
 		return Active && (PC->WasInputKeyJustPressed(Key) || PC->WasInputKeyJustPressed(Pad));
@@ -338,6 +348,7 @@ void ACommandDeck::Tick(float DeltaSeconds)
 			FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY)) > .25f ||
 			PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) > .25f) bPad = true;
 	}
+	UpdateWardrobe(PC, Active, Use, Direction);
 	const bool InRange = Deck::LaneAt(P) != 0;
 	if (InRange && Option)
 	{
@@ -345,7 +356,7 @@ void ACommandDeck::Tick(float DeltaSeconds)
 			Player->GetCombatComponent()->ServerResetRangeScore();
 	}
 	FName Station;
-	if (!InRange)
+	if (!InRange && !bByWardrobe)
 	{
 		for (FName Id : { FName("Host"), FName("Radar"), FName("Map"), FName("Launch") })
 		{

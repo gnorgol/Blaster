@@ -40,7 +40,6 @@
 
 void UMenuInGame::MenuSetup()
 {
-    SetupSkinSelector();
     AddToViewport(10);
     SetVisibility(ESlateVisibility::Visible);
     SetIsFocusable(true);
@@ -181,7 +180,6 @@ void UMenuInGame::UnbindGraphicUIEvents()
 
 void UMenuInGame::MenuTeardown()
 {
-	CloseStudio(false);
 	UnbindGraphicUIEvents();
 	RemoveFromParent();
 	UWorld* World = GetWorld();
@@ -1218,7 +1216,6 @@ void UMenuInGame::ShowGraphicSettingPanel(ESlateVisibility bShow)
 
 UWidget* UMenuInGame::ActivePanel() const
 {
-	if (Studio && Studio->IsVisible()) return Studio;
 	if (SettingPanel && SettingPanel->IsVisible()) return SettingPanel;
 	if (GraphicSettingPanel && GraphicSettingPanel->IsVisible()) return GraphicSettingPanel;
 	if (ContactMePanel && ContactMePanel->IsVisible()) return ContactMePanel;
@@ -1228,33 +1225,7 @@ UWidget* UMenuInGame::ActivePanel() const
 
 void UMenuInGame::BuildNavigation(UWidget* Panel)
 {
-	if (Studio && Panel == Studio)
-	{
-		AddRow({OutfitTab, FaceTab});
-		for (const auto& Row : StyleRows)
-		{
-			TArray<UButton*, TInlineAllocator<9>> Visible;
-			for (auto* Choice : Row.Choices)
-			{
-				if (Choice->IsVisible()) Visible.Add(Choice);
-			}
-			if (Visible.IsEmpty()) continue;
-			const int32 Width = Row.Field == &FBlasterStyle::Haircut ? (Visible.Num() + 1) / 2 : Visible.Num();
-			for (int32 Start = 0; Start < Visible.Num(); Start += Width)
-			{
-				const auto Pick = [&](int32 I) -> UButton*
-				{
-					return I < Width && Visible.IsValidIndex(Start + I) ? Visible[Start + I] : nullptr;
-				};
-				AddRow({Pick(0), Pick(1), Pick(2), Pick(3), Pick(4), Pick(5), Pick(6), Pick(7), Pick(8)});
-			}
-		}
-		if (!bFacePage) AddRow({Shuffle});
-		AddRow({RotateLeft, Zoom, RotateRight});
-		AddRow({RestoreStyle, CancelStyle, SaveStyle});
-		SetBackAction(CancelStyle, EditSkinButton);
-	}
-	else if (Panel == SettingPanel)
+	if (Panel == SettingPanel)
 	{
 		AddRow({MouseSensitivitySlider});
 		AddRow({AimSensitivitySlider});
@@ -1311,8 +1282,6 @@ void UMenuInGame::BuildNavigation(UWidget* Panel)
 	else
 	{
 		AddRow({ResumeButton});
-		AddRow({SkinPreviousButton, SkinNextButton});
-		AddRow({EditSkinButton});
 		AddRow({SettingButton});
 		AddRow({GraphicSettingButton});
 		AddRow({ContactMeButton});

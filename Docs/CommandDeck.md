@@ -8,18 +8,22 @@ En arrivant, regardez vers la baie vitrée. Avancez jusqu’à ce que les touche
 
 | Poste | Clavier | Manette Xbox |
 | --- | --- | --- |
-| 01 · Créer, à gauche | Gauche / droite ou R pour régler les places, E pour créer | Croix gauche / droite pour régler les places, X pour créer |
-| 02 · Radar, à droite | E pour rechercher puis rejoindre, gauche / droite pour parcourir, F pour actualiser | X pour rechercher puis rejoindre, croix gauche / droite pour parcourir, haut pour actualiser |
-| 03 · Atlas, au centre | E ou gauche / droite pour la carte, R pour le mode, F pour les bots | Croix gauche / droite pour la carte, bas pour le mode, haut pour les bots |
-| 04 · Décollage, à droite de la baie | E pour lancer | X pour lancer |
+| Créer, à gauche | Gauche / droite ou R pour régler les places, E pour créer | Croix gauche / droite pour régler les places, X pour créer |
+| Radar, à droite | E pour rechercher puis rejoindre, gauche / droite pour parcourir, F pour actualiser | X pour rechercher puis rejoindre, croix gauche / droite pour parcourir, haut pour actualiser |
+| Atlas, au centre | E ou gauche / droite pour la carte, R pour le mode, F pour les bots | Croix gauche / droite pour la carte, bas pour le mode, haut pour les bots |
+| Décollage, à droite de la baie | E pour lancer | X pour lancer |
 
 La capacité se règle de 2 à 12 joueurs avant la création. L’hôte peut ensuite modifier la carte, le mode et les bots. Lui seul déclenche le départ. Une fois connecté, le radar permet de quitter la session ou de la fermer pour le groupe si vous êtes l’hôte. Appuyez deux fois sur E ou X en moins de quatre secondes.
 
 Sur la table Atlas, la maquette de la carte sélectionnée reste à plat et fait un tour en 30 secondes. Approchez-vous du bord de la table pour activer les commandes. L’écran est suspendu de l’autre côté du plateau. Il s’efface localement quand il passe entre votre personnage et la caméra.
 
+## Vestiaire
+
+Face à la baie vitrée, regardez à gauche de la table Atlas. Suivez les chevrons jusqu’au podium du [vestiaire](Skins.md). Appuyez sur E ou X dans la cabine pour essayer un personnage. Le panneau affiche les commandes de votre clavier ou de votre manette.
+
 ## À l’arrière du vaisseau
 
-En tournant le dos à la baie, passez sous le portique derrière les points de départ. Dans la coursive, tournez à gauche pour les cabines A et B puis le bureau du commandant. À droite, vous trouverez le stand de tir puis la salle des machines. Les cinq portes coulissantes s’ouvrent à l’approche et restent ouvertes tant qu’un joueur se trouve dans le passage. Le bureau et la salle des machines sont des pièces de décor.
+En tournant le dos à la baie, passez sous le portique derrière les points de départ. Dans la coursive, tournez à gauche pour les deux cabines puis le bureau du commandant. À droite, vous trouverez le stand de tir puis la salle des machines. Les cinq portes coulissantes s’ouvrent à l’approche et restent ouvertes tant qu’un joueur se trouve dans le passage. Le bureau et la salle des machines sont des pièces de décor.
 
 ### Stand de tir
 

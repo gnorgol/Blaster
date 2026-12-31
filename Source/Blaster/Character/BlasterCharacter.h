@@ -47,8 +47,7 @@ public:
 	FName GetSkinId() const { return SkinId; }
 	void SetSkin(FName Id, FBlasterStyle Style = {});
 	const FBlasterStyle& GetSkinStyle() const { return SkinStyle; }
-	void PreviewStyle(const FBlasterStyle& Style);
-	void EndStylePreview();
+	bool CanCustomize() const;
 
 	UFUNCTION(Server, Reliable)
 	void ServerSelectSkin(FName Id, FBlasterStyle Style);
@@ -282,10 +281,12 @@ private:
 	int32 AppliedOutfit = INDEX_NONE;
 	int32 AppliedHaircut = INDEX_NONE;
 	int32 AppliedHairTint = INDEX_NONE;
+	int32 AppliedShave = INDEX_NONE;
 	void RefreshOutfit(const FBlasterSkin& Skin, const FBlasterStyle& Style);
 	void ApplyHeadwear(USkeletalMeshComponent* Face, const FBlasterStyle& Style);
 
-	TOptional<FBlasterStyle> PreviewOverride;
+	FTimerHandle SkinAuthTimer;
+	void ApplyAuthorizedStyle(FName Id, FBlasterStyle Style, int32 Retries);
 
 	UFUNCTION()
 	void OnRep_SkinStyle();

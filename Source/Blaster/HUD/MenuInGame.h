@@ -15,7 +15,6 @@
 #include "NISLibrary.h"
 #include "StreamlineLibraryDLSSG.h"
 #include "StreamlineLibraryReflex.h"
-#include "Blaster/Character/BlasterSkins.h"
 #include "MenuInGame.generated.h"
 
 
@@ -87,89 +86,6 @@ protected:
 
 
 private:
-	virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
-	virtual void NativeDestruct() override;
-	void SetupSkinSelector();
-
-	UFUNCTION()
-	void OpenStudio();
-	void BuildStudio();
-	void ShowStylePage(bool bFace);
-	bool bFacePage = false;
-	UButton* OutfitTab = nullptr;
-	UButton* FaceTab = nullptr;
-	UButton* Shuffle = nullptr;
-	class UBorder* OutfitLine = nullptr;
-	class UBorder* FaceLine = nullptr;
-	void RefreshStudio();
-	void CloseStudio(bool bSave);
-	void CaptureStudio();
-	void UpdateStudioStatus();
-	bool bWaitingForHair = false;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UButton> EditSkinButton;
-	UPROPERTY(Transient)
-	TObjectPtr<UCanvasPanel> Studio;
-	UPROPERTY(Transient)
-	TObjectPtr<class UImage> StudioView;
-	UPROPERTY(Transient)
-	TObjectPtr<class UTextureRenderTarget2D> StudioTarget;
-
-	TWeakObjectPtr<class ASceneCapture2D> StudioCamera;
-	TWeakObjectPtr<ABlasterCharacter> StudioPawn;
-	FBlasterStyle Draft;
-	float StudioYaw = 0.f;
-	float CaptureDelay = 0.f;
-	bool bPortrait = false;
-
-	// Non-owning references to controls in the persistent WidgetTree.
-	struct FStyleRow
-	{
-		uint8 FBlasterStyle::*Field;
-		bool bFace;
-		UTextBlock* Label;
-		TArray<UButton*> Choices;
-		TArray<class UBorder*> Markers;
-		UTextBlock* Value;
-	};
-	TArray<FStyleRow> StyleRows;
-	UTextBlock* StudioTitle = nullptr;
-	UTextBlock* StudioStatus = nullptr;
-	UTextBlock* ZoomLabel = nullptr;
-	UButton* RotateLeft = nullptr;
-	UButton* RotateRight = nullptr;
-	UButton* Zoom = nullptr;
-	UButton* RestoreStyle = nullptr;
-	UButton* CancelStyle = nullptr;
-	UButton* SaveStyle = nullptr;
-
-	void StepSkin(int32 Direction);
-
-	UFUNCTION()
-	void PreviousSkin();
-
-	UFUNCTION()
-	void NextSkin();
-
-	UPROPERTY(Transient)
-	TObjectPtr<UButton> SkinPreviousButton;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UButton> SkinNextButton;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UTextBlock> SkinName;
-
-	UPROPERTY(Transient)
-	TObjectPtr<class UImage> SkinPortrait;
-
-	UPROPERTY(Transient)
-	TObjectPtr<class UBlasterSkinCatalog> SkinOptions;
-
-	int32 SkinIndex = INDEX_NONE;
-
-
 	UPROPERTY(meta = (BindWidget))
 		 UButton* ReturnMainMenuButton;
 

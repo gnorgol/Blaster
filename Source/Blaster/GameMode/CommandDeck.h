@@ -4,6 +4,7 @@
 #include "GameFramework/Info.h"
 #include "OnlineSessionSettings.h"
 #include "Interfaces/OnlineSessionInterface.h"
+#include "Blaster/Character/BlasterSkins.h"
 #include "CommandDeck.generated.h"
 
 class UMultiplayerSessionsSubsystem;
@@ -21,6 +22,8 @@ class BLASTER_API ACommandDeck : public AInfo
 public:
 	ACommandDeck();
 	void Leave();
+	bool CancelFitting(APlayerController* PC);
+	bool IsFitting(const APlayerController* PC) const;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -80,6 +83,50 @@ private:
 	UPROPERTY()
 	TArray<TSubclassOf<AWeapon>> RangeKits;
 	bool bPad = false;
+
+	// Each local view has its own fitting session. Only a confirmed look is sent.
+	TWeakObjectPtr<class ACameraActor> FittingCamera;
+	TWeakObjectPtr<class ABlasterCharacter> Mannequin;
+	TWeakObjectPtr<class ABlasterCharacter> Visitor;
+	TWeakObjectPtr<APlayerController> FittingController;
+	TArray<TWeakObjectPtr<AActor>> HiddenVisitors;
+	UPROPERTY(Transient)
+	TObjectPtr<UBlasterSkinCatalog> WardrobeCatalog;
+	UPROPERTY()
+	TObjectPtr<class UAnimSequence> FittingIdle;
+	TMap<FName, FBlasterStyle> Drafts;
+	FBlasterStyle Draft;
+	int32 SkinIndex = 0;
+	int32 StyleRow = 0;
+	bool bFaceTab = false;
+	bool bFitSaveError = false;
+	bool bEnterToSave = false;
+	bool bFitCursor = false;
+	TSharedPtr<class SWardrobePanel> Panel;
+	UPROPERTY(Transient)
+	TObjectPtr<class UWidgetComponent> FittingDisplay;
+	void SelectStyleRow(int32 Row);
+	void RefreshPanel();
+	void ChangeOutfit(bool Shuffle);
+	void SetFittingCursor(APlayerController* PC, bool Visible);
+	void UpdateFittingFov();
+	FVector2D PanelPoint(FVector2D Pixel) const;
+	void ClickPanel(FVector2D LocalPoint);
+	float PreviewYaw = 0.f;
+	bool bPortrait = false;
+	bool bCanStyle = false;
+	bool bByWardrobe = false;
+	bool StickHeld = true;
+	double NextStickStep = 0;
+	double FitMessageUntil = 0;
+	void UpdateWardrobe(APlayerController* PC, bool Active, bool Use, int32 Direction);
+	void StartFitting(APlayerController* PC);
+	void ChangeLook(int32 Step);
+	TMap<TWeakObjectPtr<AActor>, FTransform> FittingBoard;
+	void FrameFitting();
+	void ShowLook(bool Apply = true);
+	void WardrobeSign();
+	void EndFitting(bool Save);
 	void UpdateRooms(float DeltaSeconds);
 	void TrackRangeActor(AActor* Actor);
 	void Publish();
@@ -93,5 +140,6 @@ private:
 
 #if WITH_DEV_AUTOMATION_TESTS
 	friend class FDeckSessionTest;
+	friend class FBlasterStudioTest;
 #endif
 };

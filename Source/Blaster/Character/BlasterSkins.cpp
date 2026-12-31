@@ -103,12 +103,7 @@ void ABlasterCharacter::PawnClientRestart()
 	if (!Catalog || Catalog->Skins.IsEmpty()) return;
 	const FName Saved = UBlasterSkinSave::Read();
 	const FName Id = Catalog->FindIndex(Saved) != INDEX_NONE ? Saved : Catalog->Skins[0].SkinId;
-	ServerSelectSkin(Id, UBlasterSkinSave::ReadStyle(Id));
-}
-
-void ABlasterCharacter::ServerSelectSkin_Implementation(FName Id, FBlasterStyle Style)
-{
-	if (IsPlayerControlled()) SetSkin(Id, Style);
+	ServerSelectSkin(Id, CanCustomize() ? UBlasterSkinSave::ReadStyle(Id) : FBlasterStyle{});
 }
 
 void ABlasterCharacter::SetSkin(FName Id, FBlasterStyle Style)
@@ -168,6 +163,7 @@ void ABlasterCharacter::ApplySkin()
 
 	AppliedOutfit = INDEX_NONE;
 	AppliedHaircut = 0;
+	AppliedShave = INDEX_NONE;
 	OnRep_SkinStyle();
 }
 
@@ -252,7 +248,7 @@ void ABlasterCharacter::RefreshOutfit(const FBlasterSkin& Skin, const FBlasterSt
 	const bool bFullGroom = Style.Haircut && Skin.LODCount == 3;
 	const int32 Key = Choices[0] | (Choices[1]<<4) | (Choices[2]<<8);
 	const bool bClothesChanged = AppliedOutfit != Key;
-	if (!bClothesChanged && (AppliedHaircut != 0) == (Style.Haircut != 0)) return;
+	if (!bClothesChanged && AppliedShave == Style.Shave && (AppliedHaircut != 0) == (Style.Haircut != 0)) return;
 
 	static const FName Names[] = {TEXT("Torso"), TEXT("Legs"), TEXT("Feet")};
 	if (bClothesChanged)
@@ -311,6 +307,10 @@ void ABlasterCharacter::RefreshOutfit(const FBlasterSkin& Skin, const FBlasterSt
 	{
 		auto Mapping = Skin.LODMapping;
 		if (bFullGroom) Mapping.FindOrAdd(TEXT("Hair")).Mapping = {0,3,5};
+		if (Skin.LODCount == 3 && (Style.Shave == 1 || Style.Shave == 2))
+		{
+			Mapping.FindOrAdd(Style.Shave == 1 ? TEXT("Mustache") : TEXT("Beard")).Mapping = {0,3,5};
+		}
 		if (bModularClothes)
 			for (auto Name : Names)
 				Mapping.FindOrAdd(Name).Mapping = Skin.LODCount == 3 ? TArray<int32>{0,1,2} : TArray<int32>{0,0,0,1,1,1,2,2};

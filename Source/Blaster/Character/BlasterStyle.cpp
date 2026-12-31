@@ -26,29 +26,37 @@ namespace
 		Mat->SetScalarParameterValue(TEXT("BlasterTintWeight"), 1.f);
 	}
 
+	// Legacy MetaHumans sample a colour chart. New assemblies carry the
+	// original colour in a baked texture, which may have no blue channel.
+	struct FEye
+	{
+		float U, V, Saturation, Brightness;
+		FLinearColor Multiply;
+	};
+	const FEye Eyes[] = {
+		{.77f, .52f, .88f, 1.65f, {3.1f,1.05f,.38f}},
+		{.56f, .68f, .94f, 2.45f, {5.4f,3.35f,.86f}},
+		{.37f, .54f, 1.85f, 3.65f, {1.15f,5.1f,2.1f}},
+		{.14f, .56f, 1.68f, 4.f, {.86f,3.95f,8.4f}},
+		{.16f, .76f, .47f, 3.05f, {4.1f,4.7f,5.5f}}
+	};
+
 	void DyeEyes(UMaterialInstanceDynamic* Mat, uint8 Choice)
 	{
-		struct FEye { float Value, U, V; FLinearColor Tint; };
-		static const FEye Eyes[] = {
-			{.33f, .85f, .7f, {1.f, .62f, .36f}},
-			{.48f, .68f, .6f, {1.5f, 1.12f, .53f}},
-			{.32f, .49f, .4f, {.65f, 1.33f, .84f}},
-			{.57f, .15f, .3f, {.59f, 1.17f, 1.7f}},
-			{.6f, .06f, .1f, {1.f, 1.07f, 1.15f}}
-		};
 		const auto& Eye = Eyes[Choice - 1];
-		// Creator and legacy MetaHumans use different iris shaders.
-		Mat->SetScalarParameterValue(TEXT("Iris Primary Color Hue"), Eye.U);
-		Mat->SetScalarParameterValue(TEXT("Iris Secondary Color Hue"), Eye.U);
-		Mat->SetScalarParameterValue(TEXT("Iris Primary Color Value"), Eye.Value);
-		Mat->SetScalarParameterValue(TEXT("Iris Secondary Color Value"), Eye.Value * .82f);
-		Mat->SetScalarParameterValue(TEXT("Iris Global Saturation"), Choice == 5 ? .12f : .85f);
-		Mat->SetVectorParameterValue(TEXT("Iris Color Multiply"), Eye.Tint);
+		FLinearColor DefaultTint;
+		if (Mat->GetVectorParameterValue(FName("BlasterIrisTint"), DefaultTint))
+		{
+			// Alpha 1 enables the tint in the baked iris branch only.
+			Mat->SetVectorParameterValue(TEXT("BlasterIrisTint"), Eye.Multiply);
+			return;
+		}
 		Mat->SetScalarParameterValue(TEXT("IrisColor1U"), Eye.U);
 		Mat->SetScalarParameterValue(TEXT("IrisColor2U"), Eye.U);
 		Mat->SetScalarParameterValue(TEXT("IrisColor1V"), Eye.V);
-		Mat->SetScalarParameterValue(TEXT("IrisColor2V"), Eye.V);
-		Mat->SetScalarParameterValue(TEXT("IrisSaturation"), Choice == 5 ? .12f : .85f);
+		Mat->SetScalarParameterValue(TEXT("IrisColor2V"), Eye.V*.82f);
+		Mat->SetScalarParameterValue(TEXT("IrisSaturation"), Eye.Saturation);
+		Mat->SetScalarParameterValue(TEXT("IrisBrightness"), Eye.Brightness);
 	}
 
 	// All detail levels share a tint, but their material slots can be in a different
@@ -114,26 +122,13 @@ FLinearColor FBlasterStyle::Fabric(uint8 Index)
 	return FLinearColor::FromSRGBColor(FColor(0xff000000 | Fabrics[Index]));
 }
 
-void ABlasterCharacter::PreviewStyle(const FBlasterStyle& Style)
-{
-	if (!Style.IsValid() || !IsLocallyControlled()) return;
-	PreviewOverride = Style;
-	OnRep_SkinStyle();
-}
-
-void ABlasterCharacter::EndStylePreview()
-{
-	PreviewOverride.Reset();
-	OnRep_SkinStyle();
-}
-
 void ABlasterCharacter::OnRep_SkinStyle()
 {
 	if (!SkinCatalog || GetNetMode() == NM_DedicatedServer) return;
 	const int32 Index = SkinCatalog->FindIndex(SkinId);
 	if (Index == INDEX_NONE) return;
 	const auto& Skin = SkinCatalog->Skins[Index];
-	const FBlasterStyle& Style = PreviewOverride.IsSet() ? PreviewOverride.GetValue() : SkinStyle;
+	const FBlasterStyle& Style = SkinStyle;
 	if (!Style.Fits(SkinId)) return;
 	RefreshOutfit(Skin, Style);
 
@@ -202,7 +197,36 @@ void ABlasterCharacter::OnRep_SkinStyle()
 	{
 		const FName Key = Part->GetFName();
 		const auto* Spec = Skin.Grooms.Find(Key);
-		if (!Spec || !Spec->Groom) continue;
+		if (!Spec) continue;
+		const bool Facial = Key == TEXT("Beard") || Key == TEXT("Mustache");
+		if (Facial && AppliedShave != Style.Shave)
+		{
+			// A catalog slot can be empty, or contain barely visible stubble.
+			// Explicit styles are fitted to this face independently of the original.
+			const bool Requested = Style.Shave == (Key == TEXT("Mustache") ? 1 : 2);
+			auto* Binding = Spec->Binding.Get();
+			auto* Groom = Spec->Groom.Get();
+			if (Requested)
+			{
+				const FString Path = FString::Printf(TEXT("/Game/Characters/Skins/Studio/Hair/GB_%s_%s_S_Full"),
+					*Skin.SkinId.ToString(), *Key.ToString());
+				auto* Fit = LoadObject<UGroomBindingAsset>(nullptr,*Path);
+				const auto* Face = Skin.Meshes.Find(TEXT("Face"));
+				if (Fit && Fit->GetGroom() && Face && Fit->GetTargetSkeletalMesh() == Face->Mesh)
+				{
+					Groom = Fit->GetGroom();
+					Binding = Fit;
+				}
+			}
+			if (Part->BindingAsset != Binding || Part->GroomAsset != Groom)
+			{
+				Part->SetGroomAsset(nullptr,nullptr);
+				Part->EmptyOverrideMaterials();
+				Part->SetGroomAsset(Groom,Binding);
+			}
+			Part->SetVisibility(Groom && (!Style.Shave || Requested));
+		}
+		if (!Part->GroomAsset) continue;
 		if (Key == TEXT("Hair"))
 		{
 			if (AppliedHaircut != Style.Haircut)
@@ -236,9 +260,7 @@ void ABlasterCharacter::OnRep_SkinStyle()
 			}
 			Part->SetVisibility(!Style.Hat && Style.Hair != 7);
 		}
-		else if (Key == TEXT("Beard")) Part->SetVisibility(!(Style.Shave & 1));
-		else if (Key == TEXT("Mustache")) Part->SetVisibility(!(Style.Shave & 2));
-		else if (Key != TEXT("Eyebrows")) continue;
+		else if (!Facial && Key != TEXT("Eyebrows")) continue;
 		TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Instances;
 		// Creator grooms supply their own cards and texture layout. Overrides from the
 		// catalog belong to the original cut and can leave unrelated cards transparent.
@@ -250,11 +272,15 @@ void ABlasterCharacter::OnRep_SkinStyle()
 			if (AppliedHairTint == 0) Part->EmptyOverrideMaterials();
 			AppliedHairTint = Style.Hair;
 		}
-		const auto* Natural = bCustomHair && Style.Hair == 0 ? OriginalHairColor(*Spec) : nullptr;
-		const int32 NumSlots = bCustomHair ? Part->GroomAsset->GetHairGroupsMaterials().Num() : Spec->Materials.Num();
+		const bool CustomFacial = Facial && Part->GroomAsset != Spec->Groom;
+		const bool UseGroomMaterials = bCustomHair || CustomFacial;
+		const auto* Source = CustomFacial ? Skin.Grooms.Find(TEXT("Hair")) : Spec;
+		const auto* Natural = UseGroomMaterials && Source && Source->Groom && (Style.Hair == 0 || Style.Hair == 7)
+			? OriginalHairColor(*Source) : nullptr;
+		const int32 NumSlots = UseGroomMaterials ? Part->GroomAsset->GetHairGroupsMaterials().Num() : Spec->Materials.Num();
 		for (int32 I = 0; I < NumSlots; ++I)
 		{
-			UMaterialInterface* Base = bCustomHair ? Part->GroomAsset->GetHairGroupsMaterials()[I].Material.Get() : Spec->Materials[I].Get();
+			UMaterialInterface* Base = UseGroomMaterials ? Part->GroomAsset->GetHairGroupsMaterials()[I].Material.Get() : Spec->Materials[I].Get();
 			if (!Base) continue;
 			if (Natural || (Style.Hair && Style.Hair < 7))
 			{
@@ -270,6 +296,7 @@ void ABlasterCharacter::OnRep_SkinStyle()
 			if (Part->GetMaterial(I) != Base) Part->SetMaterial(I, Base);
 		}
 	}
+	AppliedShave = Style.Shave;
 }
 
 void ABlasterCharacter::ApplyEyewear(USkeletalMeshComponent* Face, uint8 Model)

@@ -4,21 +4,46 @@ Le menu **Outils → Blaster – Ajouter un skin** enregistre une entrée dans `
 
 ## Personnaliser son personnage en jeu
 
-Dans le lobby ou en partie, ouvre le menu de pause. Choisis un personnage avec les flèches de la fiche **Skin**, puis clique sur **Personnaliser**. Dans le vestiaire, les flèches font tourner la vue par pas de 30°. **Voir le visage** rapproche la caméra et **Voir la tenue** revient à la vue en pied.
+Dans `CommandDeck`, face à la baie vitrée, regarde à gauche de la table Atlas. Le **vestiaire** donne directement sur la passerelle. Entre et avance jusqu’au podium si tu le souhaites. Le choix du personnage est gratuit. Le DLC Steam déverrouille les tenues et les accessoires.
 
-Dans **Vêtements**, choisis le **Haut**, le **Bas** et les **Chaussures** séparément. Tu peux par exemple garder tes bottes et ton jean en passant du sweat au bomber. **Mélanger les vêtements et les couleurs** propose une combinaison compatible. Le corps reste celui du personnage. Le sac et le t-shirt sous une veste font partie du haut.
+Le panneau reste dans la cabine pendant l’essayage. Clique sur les flèches d’une ligne pour modifier la valeur ou utilise les commandes ci-dessous. La ligne active est surlignée. Sans DLC, clique directement sur un nom pour essayer le personnage.
+
+| Action | Clavier et souris | Manette Xbox |
+| --- | --- | --- |
+| Entrer dans le vestiaire | E ou Entrée | X |
+| Choisir un personnage ou modifier la ligne active | Flèches gauche / droite | Stick gauche ou croix, gauche / droite |
+| Sélectionner une ligne | Flèches haut / bas ou molette | Stick gauche ou croix, haut / bas |
+| Passer de Tenue à Visage | Tab ou clic sur l’onglet | LB pour Tenue, RB pour Visage |
+| Tourner le mannequin | C / V | Stick droit |
+| Voir le visage ou la tenue | R | Y |
+| Mélanger la tenue | M | Clic sur le stick gauche |
+| Réinitialiser le style | Suppr | Clic sur le stick droit |
+| Enregistrer et sortir | E ou Entrée | A ou X |
+| Annuler et sortir | F ou Retour arrière | B |
+
+La caméra zoome automatiquement sur le visage pour les coiffures et les accessoires. Pendant l’essayage, tu peux passer d’un personnage à l’autre sans perdre tes essais. Seule la tenue du personnage affiché est enregistrée et montrée aux autres joueurs quand tu valides. Annuler abandonne tous les essais. Les tenues enregistrées restent dans la sauvegarde locale `BlasterSkin`, même si le DLC devient indisponible.
+
+## Configurer le DLC Steam
+
+Dans `Config/DefaultGame.ini`, renseigne `SteamDlcAppId` sous `[Blaster.Wardrobe]` avec l’identifiant du DLC attribué par Steamworks. Garde l’identifiant du jeu de base dans `DefaultEngine.ini`. Les fichiers cosmétiques restent dans le jeu de base pour que tous les joueurs puissent voir les tenues des autres.
+
+Avec la valeur `0`, la personnalisation fonctionne dans l’éditeur pour les essais et reste verrouillée dans les versions distribuées. Ajoute `-NoWardrobeDLC` au lancement de l’éditeur en mode jeu pour simuler un joueur sans licence. Après configuration, le client Windows consulte [BIsDlcInstalled](https://partner.steamgames.com/doc/api/ISteamApps#BIsDlcInstalled). L’hôte vérifie la licence des invités avec [UserHasLicenseForApp](https://partner.steamgames.com/doc/api/ISteamUser#UserHasLicenseForApp) après authentification Steam. Si la licence ne peut pas être vérifiée, le serveur conserve le personnage choisi avec son apparence d’origine. Avant publication, teste les deux rôles avec deux comptes Steam, dont un seul possède le DLC.
+
+## Options de personnalisation
+
+Choisis le haut, le bas et les chaussures séparément. Les boutons **Mélanger** et **Réinitialiser** ne modifient que l’aperçu. Le sac et le t-shirt sous une veste font partie du haut.
 
 | Personnages | Hauts | Bas | Chaussures |
 | --- | --- | --- | --- |
 | Ettore, Myles, Victor et Walter | T-shirt, sweat, veste tech, sweat ample, parka, bomber, t-shirt relax | Chino, jean, pantalon tech, cargo, habillé, relax | Running, mocassins, tech, bottes, baskets, mules |
 | Ada et Céleste | Veste tech, hoodie, parka, bomber, t-shirt relax | Pantalon tech, short, cargo, habillé, relax | Tech, street, bottes, baskets, mules |
 
-- Sélectionne séparément une couleur pour le haut, le bas et les chaussures. **Orig.** rétablit le matériau de la pièce.
-- Dans **Visage et accessoires**, la ligne **Coiffure** propose la coupe d’origine et douze variantes MetaHuman. La première rangée reste commune. La seconde propose six coupes ajustées au personnage, par exemple les boucles serrées pour Ada, les vagues 360 pour Walter ou le carré à frange pour Céleste. Le choix d’une coupe réaffiche les cheveux si tu avais choisi **Rasé**.
+- Sélectionne séparément une couleur pour le haut, le bas et les chaussures. **Origine** rétablit le matériau de la pièce.
+- La ligne **Coiffure** propose la coupe d’origine et douze variantes MetaHuman. Utilise gauche et droite pour parcourir les coupes compatibles avec le personnage. Le choix d’une coupe réaffiche les cheveux si tu avais choisi **Rasé**.
 - Essaie le bonnet ou la casquette portée dans les deux sens et choisis sa teinte. Pour éviter que les cheveux traversent le tissu, le couvre-chef masque la coiffure. **Aucun** la rétablit. Choisir une coiffure retire aussi le couvre-chef.
-- Choisis la couleur des yeux et des cheveux. Sur la ligne **Teinte des cheveux**, **Orig.** reprend la couleur du personnage, quelle que soit la coupe choisie. Une teinte personnalisée s’applique aussi aux sourcils et à la pilosité disponible. **Rasé** sur la ligne des cheveux masque la coiffure.
-- Essaie les montures carrées, rondes ou azur. La ligne **Pilosité** permet de masquer séparément barbe et moustache sur Ettore, Victor et Walter. Myles peut conserver ou retirer sa moustache.
-- **Réinitialiser** rétablit le style d’origine dans l’aperçu. **Annuler** abandonne le brouillon. **Enregistrer** applique le style et le rend visible aux autres joueurs. Chaque personnage a son propre style dans la sauvegarde locale `BlasterSkin`. Le portrait de la fiche reste une image fixe.
+- Sur la ligne **Yeux**, la caméra cadre les iris de plus près. Les choix sont **Origine**, **Brun**, **Noisette**, **Vert**, **Bleu** et **Gris**. Sélectionne une autre ligne pour quitter le gros plan. Sur la ligne **Couleur cheveux**, **Origine** reprend la couleur du personnage, quelle que soit la coupe choisie. Une teinte personnalisée s’applique aussi aux sourcils et à la pilosité disponible. **Rasé** sur la ligne des cheveux masque la coiffure.
+- Essaie les montures carrées, rondes ou azur. La ligne **Pilosité** propose **Moustache**, **Barbe** et **Rasé** pour les six personnages. La moustache et la barbe reprennent la couleur des cheveux. **Origine** rétablit la pilosité propre au personnage. Pour une peau naturellement glabre, **Origine** et **Rasé** donnent le même résultat.
+- **Réinitialiser** rétablit le style d’origine dans l’aperçu. **Annuler** abandonne le brouillon. **Enregistrer** applique le style et le rend visible aux autres joueurs. Chaque personnage a son propre style dans la sauvegarde locale `BlasterSkin`.
 
 Pour modifier la morphologie, crée une variante dans Unreal avec le guide ci-dessous. Un nouveau personnage dispose par défaut de sa tenue d’origine et des réglages de couleur. Pour rendre les vêtements interchangeables, prépare les maillages décrits plus bas et complète les règles de compatibilité dans `FBlasterStyle::DefaultTop`, `FBlasterStyle::Available` et `FBlasterStyle::Selected` dans `BlasterSkins.cpp`.
 
@@ -26,7 +51,7 @@ Les anciennes sauvegardes sont converties à la lecture par `FBlasterStyle::Migr
 
 ### Coiffures selon le personnage
 
-Les six premières coupes après **Orig.** sont le plaqué, le dégradé bouclé, les nattes, la queue basse, le carré décoiffé et le chignon tressé.
+Les six premières coupes après **Origine** sont le plaqué, le dégradé bouclé, les nattes, la queue basse, le carré décoiffé et le chignon tressé.
 
 | Personnage | Coupes de la deuxième rangée |
 | --- | --- |
@@ -43,10 +68,14 @@ Dans l’éditeur, Unreal prépare la liaison au premier essayage d’une coupe.
 
 Les pièces séparées utilisent les composants `Torso`, `Legs` et `Feet`. Pour une tenue complète sur `Torso`, le vestiaire reconnaît les emplacements contenant `Pant` ou `Short` pour le bas et `Shoe`, `Boot` ou `Slipper` pour les chaussures. Le sac et les sous-couches des vestes gardent leur texture d’origine. Les autres emplacements correspondent au haut. Conserve les paramètres de couleur des matériaux MetaHuman ou reprends le principe de `Studio/M_StreetFabric` avec `BlasterTint` et `BlasterTintWeight`. Les lunettes utilisent les os `head`, `FACIAL_L_Eye` et `FACIAL_R_Eye`. Vérifie le résultat après assemblage, notamment sur un visage très différent.
 
+Pour les yeux de Myles et d’Ettore, `DyeEyes` règle la palette du matériau réfractif. Les autres personnages utilisent la texture d’iris précalculée. Dans `M_eye_eyeball_unified`, `BlasterIrisTint` conserve le motif de cette texture et remplace sa teinte quand l’alpha vaut 1. Par défaut, l’alpha vaut 0 et le matériau conserve les couleurs d’origine. Si tu réimportes les matériaux communs MetaHuman, vérifie ce paramètre.
+
 ### Vérifier le vestiaire après une modification
 
-- Lance le lobby en mode jeu avec `-BlasterTestProfile`, puis exécute `Automation RunTests Blaster.Skins`. Le profil de test `BlasterSkinAutomation` isole les essais de la sauvegarde du joueur. L’option `-StudioShots` ajoute les vues en pied et de trois quarts dans `Saved/Screenshots/WindowsEditor`.
-- Pour le contrôle réseau, démarre un hôte sur `/Game/Maps/Lobby?listen` et un client sur `127.0.0.1`, tous deux avec `-game -NoSteam -ini:Engine:[OnlineSubsystem]:DefaultPlatformService=Null -BlasterTestProfile -StudioNetwork`. Lance `Automation RunTests Blaster.Skins.Network` sur les deux instances. Le test vérifie les tenues, coiffures, lunettes et couvre-chefs d’Ada et de Victor, puis une mise à jour de la teinte de Victor côté client.
+- Lance CommandDeck en mode jeu avec `-BlasterTestProfile`, puis exécute `Automation RunTests Blaster.Skins`. Le profil de test `BlasterSkinAutomation` isole les essais de la sauvegarde du joueur. L’option `-StudioShots` ajoute les vues de la cabine, de la tenue et du visage dans `Saved/Screenshots/WindowsEditor`.
+- Pour comparer les iris, ajoute `-IrisShots -StudioShots` au profil de test et exécute `Automation RunTests Blaster.Skins.Studio` avec la personnalisation active. Les captures `IrisMyles0` à `IrisMyles5` montrent la palette dans l’ordre du panneau.
+- Pour vérifier la pilosité, lance le même test avec `-FacialShots -StudioShots`. Les captures `FaceHair<SkinId>1`, `2`, `3` et `0` montrent la moustache, la barbe, le visage rasé et le retour à l’apparence d’origine. Le test vérifie les associations aux maillages de visage dans `Studio/Hair/GB_<SkinId>_Mustache_S_Full` et `Studio/Hair/GB_<SkinId>_Beard_S_Full`.
+- Pour le contrôle réseau, démarre un hôte sur `/Game/Maps/CommandDeck?listen` et un client sur `127.0.0.1`, tous deux avec `-game -NoSteam -ini:Engine:[OnlineSubsystem]:DefaultPlatformService=Null -BlasterTestProfile -StudioNetwork`. Lance `Automation RunTests Blaster.Skins.Network` sur les deux instances. Le test vérifie les tenues, coiffures, lunettes et couvre-chefs d’Ada et de Victor, puis une mise à jour de la teinte de Victor côté client.
 
 ## Essai rapide avec une variante d’Ada
 
@@ -94,7 +123,7 @@ Pour régénérer uniquement le bomber de Céleste et d’Ada, utilise `Blaster.
 
 Le choix des sources et les marges aux raccords se trouvent dans `Source/Blaster/Editor/FitGarments.cpp`. Vérifie les raccords du col, de la taille et des chevilles en mouvement avant de publier une nouvelle pièce.
 
-Pour ouvrir ou compiler le projet, installe **MetaHuman Creator Core Data** dans les options d’Unreal Engine 5.9. Les coiffures proviennent du contenu MetaHuman de ce module. Pour chaque visage, le dossier `Studio/Hair` contient une liaison **Groom Binding** nommée `GB_<SkinId>_<Coupe>`. Pour étendre la liste, lie le groom au maillage facial de chaque personnage concerné avec le maillage source de la liaison Epic. Ajoute son numéro aux profils concernés dans `FBlasterStyle::Available`. Ajoute la coupe à la fin de `Cuts` dans `BlasterStyle.cpp`, complète les libellés de `SkinStudio.cpp` et augmente `LastHaircut` dans `BlasterSkins.h`. Garde les indices existants pour préserver les sauvegardes.
+Pour ouvrir ou compiler le projet, installe **MetaHuman Creator Core Data** dans les options d’Unreal Engine 5.9. Les coiffures proviennent du contenu MetaHuman de ce module. Pour chaque visage, le dossier `Studio/Hair` contient une liaison **Groom Binding** nommée `GB_<SkinId>_<Coupe>`. Pour étendre la liste, lie le groom au maillage facial de chaque personnage concerné avec le maillage source de la liaison Epic. Ajoute son numéro aux profils concernés dans `FBlasterStyle::Available`. Ajoute la coupe à la fin de `Cuts` dans `BlasterStyle.cpp`, complète les libellés de `DeckWardrobe.cpp` et augmente `LastHaircut` dans `BlasterSkins.h`. Garde les indices existants pour préserver les sauvegardes.
 
 ## Ajouter un nouveau visage
 
