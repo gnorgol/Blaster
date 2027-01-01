@@ -77,6 +77,19 @@ void ABlasterGameMode::InitGame(const FString& MapName, const FString& Options, 
 	}
 }
 
+bool ABlasterGameMode::ReturnCrewToDeck()
+{
+	if (GetNetMode() != NM_ListenServer) return false;
+
+	// Keep the connections and the named session. Relative travel also preserves
+	// the host's bot options for the next round.
+	const bool bPreviousSeamless = bUseSeamlessTravel;
+	bUseSeamlessTravel = true;
+	if (GetWorld()->ServerTravel(TEXT("/Game/Maps/CommandDeck?listen"))) return true;
+	bUseSeamlessTravel = bPreviousSeamless;
+	return false;
+}
+
 void ABlasterGameMode::BeginPlay()
 {
 	Super::BeginPlay();

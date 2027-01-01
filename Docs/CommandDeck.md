@@ -2,6 +2,12 @@
 
 La carte de démarrage `/Game/Maps/CommandDeck` sert aussi de lobby multijoueur. La création ouvre la session sur place. Les invités y voient la sélection de l’hôte. Même quand la session est pleine, le départ reste manuel.
 
+## Menu et retour au lobby
+
+En partie, **Retour au lobby** ramène l'hôte et tous les invités sur la même passerelle. L'hôte peut lancer une autre partie sans recréer la session. Si un invité choisit **Quitter la partie**, seul cet invité se déconnecte.
+
+Sur la passerelle, **Quitter le jeu** ferme Blaster. Pour quitter ou fermer la session en gardant le jeu ouvert, utilisez le radar.
+
 ## Commandes de proximité
 
 En arrivant, regardez vers la baie vitrée. Avancez jusqu’à ce que les touches remplacent « APPROCHEZ » sur l’écran. Vous pouvez alors agir directement, sans cliquer sur l’écran. Les invites suivent le dernier périphérique utilisé. Sur manette, G/D indique la gauche et la droite de la croix directionnelle. X désigne le bouton de façade gauche.
@@ -57,5 +63,7 @@ Les maquettes simplifient les volumes des objets de Hangar, Highrise et Solstice
 Les sons `SW_OrionDoorOpen` et `SW_OrionDoorClose` se trouvent dans `/Game/Maps/CommandDeck`. Chaque porte possède une source sonore au centre du passage. Les deux battants partagent ce son. Le mouvement dure environ 0,36 seconde. Si vous modifiez sa vitesse dans `UpdateRooms`, vérifiez que le bruit de butée reste synchronisé avec la fin de la course.
 
 ## Test local
+
+Pour vérifier deux allers-retours sur Windows, lancez deux instances DebugGame avec le même dossier de sauvegarde et les options `-NoSteam -ini:Engine:[OnlineSubsystem]:DefaultPlatformService=Null -culture=fr -BlasterTestProfile -DeckRoundTrip -ExecCmds="Automation RunTests Blaster.Deck.RoundTrip"`. Démarrez la première sur CommandDeck. Une fois la session ouverte, démarrez la seconde avec `127.0.0.1` comme destination et `-DeckClient`. Le test utilise des profils isolés, Victor et Ada. Il vérifie les skins, le groupe, la capacité, les libellés et la rotation de la caméra. Ajoutez `-DeckTestQuit` aux deux instances pour tester aussi la fermeture par le menu.
 
 Dans une partie autonome sur CommandDeck, la commande `Automation RunTests Blaster.Deck.Stations` vérifie les portes, les sept armes, les grenades, les entrées clavier et manette, la sélection de carte, le mode, les bots et la capacité. Pour le parcours réseau, lancer deux processus de jeu distincts avec `-NoSteam -DeckLAN -DeckLaunch` et cette même commande. Ajouter `-DeckClient` au second processus, démarré environ dix secondes après le premier. Pour vérifier aussi le score individuel du tireur invité, ajoutez `-DeckRangeLAN` aux deux processus. Le test suppose un seul hôte de test disponible en réseau local. Le départ vers Solstice en équipes est programmé uniquement dans ce test.

@@ -35,6 +35,7 @@ public:
 	virtual void PlayerEliminated(ABlasterCharacter* EliminatedPlayer, AController* VictimController, AController* Killer, EWeaponType KillerWeaponType);
 	virtual void RequestRespawn(ACharacter* CharacterToRespawn , AController* Controller);
 	void PlayerLeftGame(ABlasterPlayerState* PlayerStateLever);
+	bool ReturnCrewToDeck();
 	virtual float CalculateDamage(AController* Killer, AController* Victim, float Damage);
 	void SendChatMsg(const FText& Text, const FString& PlayerName);
 

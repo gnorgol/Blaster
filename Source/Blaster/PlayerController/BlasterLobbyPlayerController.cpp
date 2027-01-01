@@ -36,6 +36,14 @@ void ABlasterLobbyPlayerController::SetupInputComponent()
 void ABlasterLobbyPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	if (IsLocalController())
+	{
+		// The viewport survives travel, including the match menu's mouse capture mode.
+		SetInputMode(FInputModeGameOnly());
+		SetShowMouseCursor(false);
+		ResetIgnoreLookInput();
+		ResetIgnoreMoveInput();
+	}
 	if (IsLocalController() && ChatWidgetClass)
 	{
 		ChatWidget = CreateWidget<UChatBox>(this, ChatWidgetClass);

@@ -48,6 +48,8 @@ public:
 	void SetSkin(FName Id, FBlasterStyle Style = {});
 	const FBlasterStyle& GetSkinStyle() const { return SkinStyle; }
 	bool CanCustomize() const;
+	static int32 WardrobeDlcAppId();
+	static void OpenWardrobeStore();
 
 	UFUNCTION(Server, Reliable)
 	void ServerSelectSkin(FName Id, FBlasterStyle Style);

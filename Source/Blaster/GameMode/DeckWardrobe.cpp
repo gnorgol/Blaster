@@ -180,13 +180,13 @@ void ACommandDeck::FrameFitting()
 	// Move the lens, leaving the actor and all groom bindings on the platform.
 	const FVector Wide(204,-1150,116);
 	FVector Lens = Wide;
-	const bool Eyes = bPortrait && Wardrobe::Rows[StyleRow].Field == &FBlasterStyle::Eyes;
+	const bool bFocusOnEyes = bPortrait && Wardrobe::Rows[StyleRow].Field == &FBlasterStyle::Eyes;
 	// Keep the panel in front of shoulders even when the model turns.
-	const double Scale = Eyes ? .078 : bPortrait ? .4 : 1.;
+	const double Scale = bFocusOnEyes ? .078 : bPortrait ? .4 : 1.;
 	if (bPortrait && Mannequin.IsValid())
 	{
 		const double Head = Mannequin->GetMesh()->GetSocketLocation(TEXT("head")).Z;
-		Lens = Eyes ? FVector(100,-1496,FMath::Clamp(Head - 3.,165.,198.))
+		Lens = bFocusOnEyes ? FVector(100,-1496,FMath::Clamp(Head - 3.,165.,198.))
 			: FVector(123,-1422,FMath::Clamp(Head - 9., 159., 191.));
 	}
 	if (FittingCamera.IsValid()) FittingCamera->SetActorLocation(Lens);
@@ -330,6 +330,9 @@ void ACommandDeck::ClickPanel(FVector2D LocalPoint)
 	case B::Cancel: EndFitting(false); break;
 	case B::Outfit: SelectStyleRow(1); break;
 	case B::Face: SelectStyleRow(7); break;
+	case B::Store:
+		if (!bCanStyle) ABlasterCharacter::OpenWardrobeStore();
+		break;
 	case B::Skin:
 		SelectStyleRow(0);
 		ChangeLook(Hit.Index-SkinIndex);
@@ -362,10 +365,10 @@ void ACommandDeck::RefreshPanel()
 	if (!Panel || !Mannequin.IsValid()) return;
 	TArray<FString> Labels, Values, Profiles;
 	TMap<int32, FLinearColor> Swatches;
-	Labels.Add(TEXT("Personnage"));
-	Values.Add(WardrobeCatalog->Skins[SkinIndex].DisplayName.ToString());
 	if (bCanStyle)
 	{
+		Labels.Add(TEXT("Personnage"));
+		Values.Add(WardrobeCatalog->Skins[SkinIndex].DisplayName.ToString());
 		for (int32 I=1; I<Wardrobe::Count; ++I)
 		{
 			const auto& Row = Wardrobe::Rows[I];
@@ -386,7 +389,8 @@ void ACommandDeck::RefreshPanel()
 	{
 		for (const auto& Skin : WardrobeCatalog->Skins) Profiles.Add(Skin.DisplayName.ToString());
 	}
-	if (Panel->Refresh(Labels,Values,Profiles,Swatches,SkinIndex,StyleRow,bFaceTab,bPad,bPortrait,bFitSaveError))
+	if (Panel->Refresh(Labels,Values,Profiles,Swatches,SkinIndex,StyleRow,bFaceTab,bPad,bPortrait,bFitSaveError,
+		!bCanStyle && ABlasterCharacter::WardrobeDlcAppId() > 0))
 	{
 		Panel->Invalidate(EInvalidateWidgetReason::Paint);
 		FittingDisplay->RequestRenderUpdate();
@@ -432,8 +436,13 @@ void ACommandDeck::UpdateWardrobe(APlayerController* PC, bool Active, bool Use, 
 	const bool Mix = Key(EKeys::Gamepad_LeftThumbstick), Reset = Key(EKeys::Gamepad_RightThumbstick);
 	const bool ScrollUp = Key(EKeys::MouseScrollUp), ScrollDown = Key(EKeys::MouseScrollDown);
 	if (Key(EKeys::Gamepad_FaceButton_Top) || PadLeft || PadRight || Mix || Reset || FMath::Abs(RightStick) > .25f) bPad = true;
-	if (Key(EKeys::C) || Key(EKeys::V) || Key(EKeys::M) || Key(EKeys::Delete) || Key(EKeys::Tab) || ScrollUp || ScrollDown) bPad = false;
+	if (Key(EKeys::P) || Key(EKeys::C) || Key(EKeys::V) || Key(EKeys::M) || Key(EKeys::Delete) || Key(EKeys::Tab) || ScrollUp || ScrollDown) bPad = false;
 	SetFittingCursor(PC,!bPad);
+	if (!bCanStyle && Panel && (Key(EKeys::P) || PadRight))
+	{
+		ABlasterCharacter::OpenWardrobeStore();
+		return;
+	}
 	if (Panel)
 	{
 		float MouseX=0, MouseY=0;

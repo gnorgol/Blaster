@@ -172,6 +172,24 @@ void ACommandDeck::BeginPlay()
 	}
 	if (Sessions && HasAuthority())
 	{
+		// The listen server and its online session survive the trip back from a match.
+		if (GetNetMode() == NM_ListenServer)
+		{
+			bHosting = true;
+			if (Sessions->DesiredNumPublicConnections > 0)
+				Capacity = FMath::Clamp(Sessions->DesiredNumPublicConnections, 2, 12);
+			for (int32 I = 0; I < UE_ARRAY_COUNT(Deck::Maps); ++I)
+				if (Sessions->DesiredMapName == Deck::Maps[I]) Arena = I;
+			bTeams = Sessions->DesiredGameMode == Deck::Mode(true);
+			auto* GM = GetWorld()->GetAuthGameMode();
+			GM->GameSession->MaxPlayers = Capacity;
+			if (UGameplayStatics::ParseOption(GM->OptionsString, TEXT("FillEmptySlotsWithBots")) == TEXT("1"))
+			{
+				const FString LevelName = UGameplayStatics::ParseOption(GM->OptionsString, TEXT("BotDifficulty"));
+				for (int32 I = 1; I < UE_ARRAY_COUNT(Deck::Difficulty); ++I)
+					if (LevelName == Deck::Difficulty[I]) Bots = I;
+			}
+		}
 		Sessions->MultiplayerOnCreateSessionComplete.AddDynamic(this, &ThisClass::Created);
 		Sessions->MultiplayerOnFindSessionsComplete.AddUObject(this, &ThisClass::Found);
 		Sessions->MultiplayerOnJoinSessionComplete.AddUObject(this, &ThisClass::Joined);

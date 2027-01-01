@@ -2,6 +2,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Blaster/GameMode/CommandDeck.h"
+#include "Blaster/GameMode/WardrobePanel.h"
 #include "Blaster/Character/BlasterCharacter.h"
 #include "Blaster/HUD/MenuInGame.h"
 #include "Camera/CameraActor.h"
@@ -228,10 +229,32 @@ bool FBlasterStudioTest::RunTest(const FString& Parameters)
 		if (auto* Camera = Deck->FittingCamera.Get())
 			TestFalse(TEXT("No forced aspect ratio"),Camera->GetCameraComponent()->bConstrainAspectRatio != 0);
 		if (!FApp::CanEverRender() || !TestTrue(TEXT("Console rendered"),Deck->Panel.IsValid())) return;
+		using B = SWardrobePanel::EButton;
+		if (!Owned)
+		{
+			const auto& Panel = *Deck->Panel;
+			TestTrue(TEXT("No duplicate selector"), Panel.Pick({700,60}).Button == B::None);
+			TestTrue(TEXT("Store button matches configuration"), Panel.Pick({540,747}).Button ==
+				(ABlasterCharacter::WardrobeDlcAppId() > 0 ? B::Store : B::None));
+			const int32 Original = Deck->SkinIndex;
+			const int32 First = Original / 6 * 6;
+			for (int32 I=0; I<6 && Catalog->Skins.IsValidIndex(First+I); ++I)
+			{
+				const auto Hit = Panel.Pick({276.+528*(I%2),177.+132*(I/2)});
+				TestTrue(TEXT("Grid selects the expected character"), Hit.Button == B::Skin && Hit.Index == First+I);
+			}
+			if (First+1 < Catalog->Skins.Num())
+			{
+				Deck->ClickPanel({Original == First ? 804. : 276.,177.});
+				TestTrue(TEXT("Grid changes the preview"), Deck->SkinIndex != Original);
+				Deck->ChangeLook(Original-Deck->SkinIndex);
+			}
+			return;
+		}
+		TestTrue(TEXT("DLC keeps the character selector"), Deck->Panel->Pick({1020,60}).Button == B::Next);
 		Deck->ClickPanel({1020,60});
 		TestTrue(TEXT("Click cycles character"),Deck->Mannequin.IsValid() && Deck->Mannequin->GetSkinId() != "Victor");
 		Deck->ClickPanel({473,60});
-		if (!Owned) return;
 		Deck->ClickPanel({774,155});
 		TestTrue(TEXT("Face tab"), Deck->StyleRow == 7 && Deck->bPortrait);
 		Deck->ClickPanel({250,155});

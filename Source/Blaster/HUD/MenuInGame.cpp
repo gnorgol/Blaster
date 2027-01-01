@@ -2,7 +2,9 @@
 
 
 #include "MenuInGame.h"
-#include "Blaster/GameMode/CommandDeck.h"
+#include "Blaster/GameMode/BlasterGameMode.h"
+#include "Blaster/PlayerController/BlasterLobbyPlayerController.h"
+#include "Internationalization/Culture.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/Button.h"
 #include "MultiplayerSessionsSubsystem.h"
@@ -38,6 +40,19 @@
 #include "StreamlineLibraryDLSSG.h"
 #include "SaveGraphicsSetting.h"
 
+namespace
+{
+	FText ExitButtonLabel(const APlayerController* PC)
+	{
+		const bool bFrench = FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName() == TEXT("fr");
+		if (PC && PC->IsA<ABlasterLobbyPlayerController>())
+			return bFrench ? NSLOCTEXT("BlasterMenu", "QuitFR", "Quitter le jeu") : NSLOCTEXT("BlasterMenu", "Quit", "Quit game");
+		if (PC && PC->GetNetMode() == NM_Client)
+			return bFrench ? NSLOCTEXT("BlasterMenu", "LeaveFR", "Quitter la partie") : NSLOCTEXT("BlasterMenu", "Leave", "Leave match");
+		return bFrench ? NSLOCTEXT("BlasterMenu", "LobbyFR", "Retour au lobby") : NSLOCTEXT("BlasterMenu", "Lobby", "Return to lobby");
+	}
+}
+
 void UMenuInGame::MenuSetup()
 {
     AddToViewport(10);
@@ -60,6 +75,10 @@ void UMenuInGame::MenuSetup()
                 BlasterCharacter->bDisableGameplayInput = true;
             }
         }
+    }
+    if (auto* Label = Cast<UTextBlock>(GetWidgetFromName(TEXT("ReturnText"))))
+    {
+        Label->SetText(ExitButtonLabel(PlayerController));
     }
     if (ReturnMainMenuButton && !ReturnMainMenuButton->OnClicked.IsBound())
     {
@@ -100,10 +119,6 @@ void UMenuInGame::MenuSetup()
     if (GameInstance)
     {
         MultiplayerSessionsSubsystem = GameInstance->GetSubsystem<UMultiplayerSessionsSubsystem>();
-        if (MultiplayerSessionsSubsystem && !MultiplayerSessionsSubsystem->MultiplayerOnDestroySessionComplete.IsAlreadyBound(this, &UMenuInGame::OnDestroySession))
-        {
-            MultiplayerSessionsSubsystem->MultiplayerOnDestroySessionComplete.AddDynamic(this, &UMenuInGame::OnDestroySession);
-        }
     }
 	//Activate widget
 	UCommonActivatableWidget::ActivateWidget();
@@ -181,6 +196,7 @@ void UMenuInGame::UnbindGraphicUIEvents()
 void UMenuInGame::MenuTeardown()
 {
 	UnbindGraphicUIEvents();
+	DeactivateWidget();
 	RemoveFromParent();
 	UWorld* World = GetWorld();
 
@@ -258,69 +274,51 @@ bool UMenuInGame::Initialize()
 
 void UMenuInGame::OnDestroySession(bool bWasSuccessful)
 {
-	if (!bWasSuccessful)
-	{
-		ReturnMainMenuButton->SetIsEnabled(true);
-		return;
-	}
-	UWorld* World = GetWorld();
-	if (World)
-	{
-		AGameModeBase* GameMode = World->GetAuthGameMode<AGameModeBase>();
-		if (GameMode)
-		{
-			GameMode->ReturnToMainMenuHost();
-		}
-		else
-		{
-			PlayerController = PlayerController == nullptr ? World->GetFirstPlayerController() : PlayerController;
-			if (PlayerController)
-			{
-				PlayerController->ClientReturnToMainMenuWithTextReason(FText());
-			}
-		}
-	}
+	// A direct IP join may not have a named online session to destroy.
+	MenuTeardown();
+	if (PlayerController) PlayerController->ClientReturnToMainMenuWithTextReason(FText());
 }
 
 void UMenuInGame::OnPlayerLeftGame()
 {
 	if (MultiplayerSessionsSubsystem)
 	{
+		MultiplayerSessionsSubsystem->MultiplayerOnDestroySessionComplete.AddUniqueDynamic(this, &ThisClass::OnDestroySession);
 		MultiplayerSessionsSubsystem->DestroySession();
 	}
+	else OnDestroySession(false);
 }
-
 
 void UMenuInGame::ReturnButtonClicked()
 {
-	if (auto* Deck = Cast<ACommandDeck>(UGameplayStatics::GetActorOfClass(this, ACommandDeck::StaticClass())))
+	if (!PlayerController) return;
+	if (PlayerController->IsA<ABlasterLobbyPlayerController>())
 	{
-		MenuTeardown();
-		Deck->Leave();
+		UKismetSystemLibrary::QuitGame(this, PlayerController, EQuitPreference::Quit, false);
 		return;
 	}
-	ReturnMainMenuButton->SetIsEnabled(false);
 
 	UWorld* World = GetWorld();
-	if (World)
+	if (World->GetNetMode() != NM_Client)
 	{
-		APlayerController* FirstPlayerController = World->GetFirstPlayerController();
+		MenuTeardown();
+		if (World->GetNetMode() == NM_Standalone)
+		{
+			UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/CommandDeck"));
+			return;
+		}
+		auto* GM = World->GetAuthGameMode<ABlasterGameMode>();
+		if (!GM || !GM->ReturnCrewToDeck()) MenuSetup();
+		return;
+	}
 
-		if (BlasterCharacter)
-		{
-			BlasterCharacter->OnLeftGame.AddDynamic(this, &UMenuInGame::OnPlayerLeftGame);
-			BlasterCharacter->ServerLeaveGame();			
-		}
-		else
-		{
-			ReturnMainMenuButton->SetIsEnabled(true);
-		}
-		
-	}
-	else
+	if (auto* Player = Cast<ABlasterCharacter>(GetOwningPlayerPawn()))
 	{
-		ReturnMainMenuButton->SetIsEnabled(true);
+		ReturnMainMenuButton->SetIsEnabled(false);
+		Player->OnLeftGame.AddUniqueDynamic(this, &ThisClass::OnPlayerLeftGame);
+		Player->ServerLeaveGame();
 	}
+	else OnPlayerLeftGame();
 }
 
 void UMenuInGame::SettingButtonClicked()

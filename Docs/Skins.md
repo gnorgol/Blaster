@@ -4,9 +4,11 @@ Le menu **Outils → Blaster – Ajouter un skin** enregistre une entrée dans `
 
 ## Personnaliser son personnage en jeu
 
+Si tu lances plusieurs instances sous Windows dans le même dossier de sauvegarde, la première utilise `BlasterSkin.sav`, la deuxième `BlasterSkin_2.sav` et ainsi de suite. Chaque instance garde son profil jusqu'à sa fermeture. Pour retrouver les mêmes personnages lors du prochain test, ouvre les jeux dans le même ordre.
+
 Dans `CommandDeck`, face à la baie vitrée, regarde à gauche de la table Atlas. Le **vestiaire** donne directement sur la passerelle. Entre et avance jusqu’au podium si tu le souhaites. Le choix du personnage est gratuit. Le DLC Steam déverrouille la personnalisation des tenues, du visage et des accessoires.
 
-Le panneau reste dans la cabine pendant l’essayage. Clique sur les flèches d’une ligne pour modifier la valeur ou utilise les commandes ci-dessous. La ligne active est surlignée. Sans DLC, clique directement sur un nom pour essayer le personnage.
+Le panneau reste dans la cabine pendant l’essayage. Clique sur les flèches d’une ligne pour modifier la valeur ou utilise les commandes ci-dessous. La ligne active est surlignée. Sans DLC, clique directement sur un nom dans la grille pour essayer le personnage. Le bouton **Voir le DLC sur Steam** (P au clavier ou RB sur la manette) ouvre la fiche du pack dans Steam ou dans le navigateur, sans valider ton choix de personnage.
 
 | Action | Clavier et souris | Manette Xbox |
 | --- | --- | --- |

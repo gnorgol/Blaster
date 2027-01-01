@@ -10,14 +10,37 @@ THIRD_PARTY_INCLUDES_START
 THIRD_PARTY_INCLUDES_END
 #endif
 
+int32 ABlasterCharacter::WardrobeDlcAppId()
+{
+	int32 App = 0;
+	GConfig->GetInt(TEXT("Blaster.Wardrobe"), TEXT("SteamDlcAppId"), App, GGameIni);
+	return App;
+}
+
+void ABlasterCharacter::OpenWardrobeStore()
+{
+	const int32 App = WardrobeDlcAppId();
+	if (App <= 0) return;
+#if PLATFORM_WINDOWS
+	const auto* OSS = IOnlineSubsystem::Get();
+	if (OSS && OSS->GetSubsystemName() == TEXT("STEAM") && SteamUtils() &&
+		SteamUtils()->IsOverlayEnabled() && SteamFriends())
+	{
+		SteamFriends()->ActivateGameOverlayToStore(App, k_EOverlayToStoreFlag_None);
+		return;
+	}
+#endif
+	const FString URL = FString::Printf(TEXT("https://store.steampowered.com/app/%d/"), App);
+	FPlatformProcess::LaunchURL(*URL, nullptr, nullptr);
+}
+
 namespace
 {
 	enum class EAccess { Locked, Pending, Owned };
 
 	EAccess CheckWardrobe(const ABlasterCharacter& Player)
 	{
-		int32 App = 0;
-		GConfig->GetInt(TEXT("Blaster.Wardrobe"), TEXT("SteamDlcAppId"), App, GGameIni);
+		const int32 App = ABlasterCharacter::WardrobeDlcAppId();
 #if WITH_EDITOR
 		if (FParse::Param(FCommandLine::Get(), TEXT("NoWardrobeDLC"))) return EAccess::Locked;
 		if (App == 0) return EAccess::Owned;

@@ -10,17 +10,49 @@
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
+#include "HAL/PlatformMutex.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
 {
-	FString SkinSlot()
+	// Keep the same save slot across map changes and respawns, even if another
+	// local instance exits. The first instance retains the original profile.
+	struct FLocalSkinProfile
 	{
+		FString Slot;
+		int32 DefaultIndex = 0;
+		TUniquePtr<UE::FPlatformSystemWideMutex> Lock;
+
+		FLocalSkinProfile()
+		{
+			FString Base = TEXT("BlasterSkin");
 #if WITH_DEV_AUTOMATION_TESTS
-		if (FParse::Param(FCommandLine::Get(), TEXT("BlasterTestProfile"))) return TEXT("BlasterSkinAutomation");
+			if (FParse::Param(FCommandLine::Get(), TEXT("BlasterTestProfile"))) Base = TEXT("BlasterSkinAutomation");
 #endif
-		return TEXT("BlasterSkin");
+#if PLATFORM_WINDOWS
+			const uint32 Folder = GetTypeHash(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()).ToLower());
+			for (int32 Index = 1; Index <= 32; ++Index)
+			{
+				Slot = Index == 1 ? Base : FString::Printf(TEXT("%s_%d"), *Base, Index);
+				Lock = MakeUnique<UE::FPlatformSystemWideMutex>(FString::Printf(TEXT("%s_%08x"), *Slot, Folder));
+				if (Lock->IsValid())
+				{
+					DefaultIndex = Index - 1;
+					return;
+				}
+			}
+			Slot = FString::Printf(TEXT("%s_Process_%u"), *Base, FPlatformProcess::GetCurrentProcessId());
+#else
+			Slot = Base;
+#endif
+		}
+	};
+
+	const FLocalSkinProfile& LocalSkinProfile()
+	{
+		static const FLocalSkinProfile Profile;
+		return Profile;
 	}
 
 	void ReplaceMaterials(UMeshComponent* Component, const TArray<TObjectPtr<UMaterialInterface>>& Materials)
@@ -67,9 +99,9 @@ FName UBlasterSkinCatalog::ChooseBotSkin(UWorld* World) const
 
 UBlasterSkinSave* UBlasterSkinSave::LoadProfile()
 {
-	if (UGameplayStatics::DoesSaveGameExist(SkinSlot(), 0))
+	if (UGameplayStatics::DoesSaveGameExist(LocalSkinProfile().Slot, 0))
 	{
-		if (auto* Save = Cast<UBlasterSkinSave>(UGameplayStatics::LoadGameFromSlot(SkinSlot(), 0))) return Save;
+		if (auto* Save = Cast<UBlasterSkinSave>(UGameplayStatics::LoadGameFromSlot(LocalSkinProfile().Slot, 0))) return Save;
 	}
 	return NewObject<UBlasterSkinSave>();
 }
@@ -92,17 +124,20 @@ bool UBlasterSkinSave::Write(FName Id, const FBlasterStyle& Style)
 	auto* Save = LoadProfile();
 	Save->SelectedSkin = Id;
 	Save->Styles.Add(Id, Style);
-	return UGameplayStatics::SaveGameToSlot(Save, SkinSlot(), 0);
+	return UGameplayStatics::SaveGameToSlot(Save, LocalSkinProfile().Slot, 0);
 }
 
 void ABlasterCharacter::PawnClientRestart()
 {
 	Super::PawnClientRestart();
-	if (!IsLocallyControlled() || !IsPlayerControlled()) return;
+	// During seamless travel the local controller can restart the pawn before
+	// its replicated PlayerState arrives. The server still validates the request.
+	if (!IsLocallyControlled() || !Cast<APlayerController>(GetController())) return;
 	const auto* Catalog = UBlasterSkinCatalog::LoadCatalog();
 	if (!Catalog || Catalog->Skins.IsEmpty()) return;
 	const FName Saved = UBlasterSkinSave::Read();
-	const FName Id = Catalog->FindIndex(Saved) != INDEX_NONE ? Saved : Catalog->Skins[0].SkinId;
+	const int32 DefaultIndex = LocalSkinProfile().DefaultIndex % Catalog->Skins.Num();
+	const FName Id = Catalog->FindIndex(Saved) != INDEX_NONE ? Saved : Catalog->Skins[DefaultIndex].SkinId;
 	ServerSelectSkin(Id, CanCustomize() ? UBlasterSkinSave::ReadStyle(Id) : FBlasterStyle{});
 }
 

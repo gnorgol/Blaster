@@ -140,6 +140,7 @@ private:
 
 #if WITH_DEV_AUTOMATION_TESTS
 	friend class FDeckSessionTest;
+	friend class FDeckRoundTripTest;
 	friend class FBlasterStudioTest;
 #endif
 };

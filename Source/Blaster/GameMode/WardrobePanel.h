@@ -16,7 +16,7 @@ public:
 	SLATE_END_ARGS()
 	void Construct(const FArguments&) {}
 
-	enum class EButton { None, Select, Previous, Next, Outfit, Face, Shuffle, Reset, TurnLeft, TurnRight, Zoom, Cancel, Save, Skin };
+	enum class EButton { None, Select, Previous, Next, Outfit, Face, Shuffle, Reset, TurnLeft, TurnRight, Zoom, Cancel, Save, Skin, Store };
 	struct FAction
 	{
 		EButton Button = EButton::None;
@@ -51,7 +51,7 @@ public:
 
 	// All dimensions are local to the panel, independent of resolution and DPI.
 	bool Refresh(const TArray<FString>& Labels, const TArray<FString>& Values,
-		const TArray<FString>& Profiles, const TMap<int32,FLinearColor>& Swatches, int32 Skin, int32 Row, bool Face, bool Pad, bool Portrait, bool Error)
+		const TArray<FString>& Profiles, const TMap<int32,FLinearColor>& Swatches, int32 Skin, int32 Row, bool Face, bool Pad, bool Portrait, bool Error, bool HasStore)
 	{
 		const FLinearColor Navy(.003f,.012f,.027f), Strip(.012f,.041f,.073f), Tab(.022f,.082f,.127f);
 		const FLinearColor Aqua(.14f,.81f,.94f), White(.9f,.96f,1), Soft(.48f,.72f,.84f), Gold(1,.57f,.13f);
@@ -77,9 +77,9 @@ public:
 			}
 			Cell(976,Y,88,H,TEXT(">"),32,Selected ? Gold : Tab,Selected ? Navy : Aqua,EButton::Next,I);
 		};
-		Choice(0,14,92);
 		if (Profiles.IsEmpty())
 		{
+			Choice(0,14,92);
 			Cell(16,119,520,76,Pad ? TEXT("LB     TENUE") : Face ? TEXT("Tab    TENUE") : TEXT("TENUE"),28,Face ? Tab : Aqua,Face ? Soft : Navy,EButton::Outfit);
 			Cell(544,119,520,76,Pad ? TEXT("VISAGE     RB") : Face ? TEXT("VISAGE") : TEXT("VISAGE    Tab"),28,Face ? Aqua : Tab,Face ? Navy : Soft,EButton::Face);
 			const int32 N = Face ? 7 : 6;
@@ -90,16 +90,30 @@ public:
 		}
 		else
 		{
-			Cell(16,138,1048,85,TEXT("Choisis ton personnage"),32,Navy,White);
+			Cell(16,14,1048,90,TEXT("Choisis ton personnage"),34,Navy,White);
 			const int32 Start = Skin / 6 * 6;
+			// Only show page controls if more than six characters are available.
+			if (Profiles.Num() > 6)
+			{
+				Cell(16,14,88,90,TEXT("<"),32,Tab,Aqua,EButton::Skin,Start ? Start-6 : (Profiles.Num()-1)/6*6);
+				Cell(976,14,88,90,TEXT(">"),32,Tab,Aqua,EButton::Skin,Start+6 < Profiles.Num() ? Start+6 : 0);
+			}
 			for (int32 I=0; I<6 && Profiles.IsValidIndex(Start+I); ++I)
 			{
 				const bool Active = Start+I == Skin;
-				Cell(16+(I%2)*528,240+(I/2)*126,520,116,Profiles[Start+I],32,
+				Cell(16+(I%2)*528,116+(I/2)*132,520,122,Profiles[Start+I],32,
 					Active ? Aqua : Strip,Active ? Navy : White,EButton::Skin,Start+I);
 			}
-			Cell(16,656,1048,72,TEXT("Tenues et accessoires"),30,Navy,White);
-			Cell(16,730,1048,72,TEXT("DLC de personnalisation requis"),27,Navy,Soft);
+			Cell(16,530,1048,290,TEXT(""),1,Strip,White);
+			Cell(16,530,1048,6,TEXT(""),1,Aqua,Navy);
+			Cell(40,552,1000,68,TEXT("DLC de personnalisation"),32,Strip,White);
+			Cell(40,620,1000,60,TEXT("Tenues, coiffures et accessoires"),26,Strip,Soft);
+			if (HasStore)
+			{
+				Cell(120,700,840,94,Pad ? TEXT("[RB]   Voir le DLC sur Steam") : TEXT("[P]   Voir le DLC sur Steam"),
+					29,Aqua,Navy,EButton::Store);
+			}
+			else Cell(40,700,1000,94,TEXT("DLC indisponible"),26,Strip,Soft);
 		}
 		Cell(16,844,235,76,Pad ? TEXT("<  Stick droit") : TEXT("C  < Tourner"),22,Tab,White,EButton::TurnLeft);
 		Cell(255,844,235,76,Pad ? TEXT("Stick droit  >") : TEXT("Tourner >  V"),22,Tab,White,EButton::TurnRight);
