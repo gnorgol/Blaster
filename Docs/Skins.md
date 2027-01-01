@@ -4,7 +4,7 @@ Le menu **Outils → Blaster – Ajouter un skin** enregistre une entrée dans `
 
 ## Personnaliser son personnage en jeu
 
-Dans `CommandDeck`, face à la baie vitrée, regarde à gauche de la table Atlas. Le **vestiaire** donne directement sur la passerelle. Entre et avance jusqu’au podium si tu le souhaites. Le choix du personnage est gratuit. Le DLC Steam déverrouille les tenues et les accessoires.
+Dans `CommandDeck`, face à la baie vitrée, regarde à gauche de la table Atlas. Le **vestiaire** donne directement sur la passerelle. Entre et avance jusqu’au podium si tu le souhaites. Le choix du personnage est gratuit. Le DLC Steam déverrouille la personnalisation des tenues, du visage et des accessoires.
 
 Le panneau reste dans la cabine pendant l’essayage. Clique sur les flèches d’une ligne pour modifier la valeur ou utilise les commandes ci-dessous. La ligne active est surlignée. Sans DLC, clique directement sur un nom pour essayer le personnage.
 
@@ -25,9 +25,9 @@ La caméra zoome automatiquement sur le visage pour les coiffures et les accesso
 
 ## Configurer le DLC Steam
 
-Dans `Config/DefaultGame.ini`, renseigne `SteamDlcAppId` sous `[Blaster.Wardrobe]` avec l’identifiant du DLC attribué par Steamworks. Garde l’identifiant du jeu de base dans `DefaultEngine.ini`. Les fichiers cosmétiques restent dans le jeu de base pour que tous les joueurs puissent voir les tenues des autres.
+Le jeu **Blaster Multiplayer** conserve l’AppID `2731180` dans `Config/DefaultEngine.ini`. Le DLC **Blaster Multiplayer - Character Customization Pack** utilise `SteamDlcAppId=6059440` sous `[Blaster.Wardrobe]` dans `Config/DefaultGame.ini`. Les fichiers cosmétiques restent dans le jeu de base pour que tous les joueurs puissent voir les tenues des autres.
 
-Avec la valeur `0`, la personnalisation fonctionne dans l’éditeur pour les essais et reste verrouillée dans les versions distribuées. Ajoute `-NoWardrobeDLC` au lancement de l’éditeur en mode jeu pour simuler un joueur sans licence. Après configuration, le client Windows consulte [BIsDlcInstalled](https://partner.steamgames.com/doc/api/ISteamApps#BIsDlcInstalled). L’hôte vérifie la licence des invités avec [UserHasLicenseForApp](https://partner.steamgames.com/doc/api/ISteamUser#UserHasLicenseForApp) après authentification Steam. Si la licence ne peut pas être vérifiée, le serveur conserve le personnage choisi avec son apparence d’origine. Avant publication, teste les deux rôles avec deux comptes Steam, dont un seul possède le DLC.
+Le client Windows consulte [BIsDlcInstalled](https://partner.steamgames.com/doc/api/ISteamApps#BIsDlcInstalled). L’hôte vérifie la licence des invités avec [UserHasLicenseForApp](https://partner.steamgames.com/doc/api/ISteamUser#UserHasLicenseForApp) après authentification Steam. Si la licence ne peut pas être vérifiée, le serveur conserve le personnage choisi avec son apparence d’origine. Avant publication, teste les deux rôles avec deux comptes Steam, dont un seul possède le DLC.
 
 ## Options de personnalisation
 
@@ -73,9 +73,10 @@ Pour les yeux de Myles et d’Ettore, `DyeEyes` règle la palette du matériau r
 ### Vérifier le vestiaire après une modification
 
 - Lance CommandDeck en mode jeu avec `-BlasterTestProfile`, puis exécute `Automation RunTests Blaster.Skins`. Le profil de test `BlasterSkinAutomation` isole les essais de la sauvegarde du joueur. L’option `-StudioShots` ajoute les vues de la cabine, de la tenue et du visage dans `Saved/Screenshots/WindowsEditor`.
+- Hors Steam, le vestiaire permet de choisir son personnage et garde les styles verrouillés. Pour simuler la personnalisation dans l’éditeur en mode jeu, ajoute `-ini:Game:[Blaster.Wardrobe]:SteamDlcAppId=0` pour cette session. Ajoute `-NoWardrobeDLC` pour forcer le profil sans licence. Ces simulations ne vérifient aucune licence Steam réelle.
 - Pour comparer les iris, ajoute `-IrisShots -StudioShots` au profil de test et exécute `Automation RunTests Blaster.Skins.Studio` avec la personnalisation active. Les captures `IrisMyles0` à `IrisMyles5` montrent la palette dans l’ordre du panneau.
 - Pour vérifier la pilosité, lance le même test avec `-FacialShots -StudioShots`. Les captures `FaceHair<SkinId>1`, `2`, `3` et `0` montrent la moustache, la barbe, le visage rasé et le retour à l’apparence d’origine. Le test vérifie les associations aux maillages de visage dans `Studio/Hair/GB_<SkinId>_Mustache_S_Full` et `Studio/Hair/GB_<SkinId>_Beard_S_Full`.
-- Pour le contrôle réseau, démarre un hôte sur `/Game/Maps/CommandDeck?listen` et un client sur `127.0.0.1`, tous deux avec `-game -NoSteam -ini:Engine:[OnlineSubsystem]:DefaultPlatformService=Null -BlasterTestProfile -StudioNetwork`. Lance `Automation RunTests Blaster.Skins.Network` sur les deux instances. Le test vérifie les tenues, coiffures, lunettes et couvre-chefs d’Ada et de Victor, puis une mise à jour de la teinte de Victor côté client.
+- Pour le contrôle réseau, démarre un hôte sur `/Game/Maps/CommandDeck?listen` et un client sur `127.0.0.1`, tous deux avec `-game -NoSteam -ini:Engine:[OnlineSubsystem]:DefaultPlatformService=Null -ini:Game:[Blaster.Wardrobe]:SteamDlcAppId=0 -BlasterTestProfile -StudioNetwork`. Lance `Automation RunTests Blaster.Skins.Network` sur les deux instances. Le test vérifie les tenues, coiffures, lunettes et couvre-chefs d’Ada et de Victor, puis une mise à jour de la teinte de Victor côté client.
 
 ## Essai rapide avec une variante d’Ada
 
