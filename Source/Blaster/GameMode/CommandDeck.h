@@ -125,6 +125,14 @@ private:
 	TMap<TWeakObjectPtr<AActor>, FTransform> FittingBoard;
 	void FrameFitting();
 	void ShowLook(bool Apply = true);
+	struct FSignLine
+	{
+		TWeakObjectPtr<class UWidgetComponent> Display;
+		TSharedPtr<class STextBlock> Caption;
+		FString LastText;
+	};
+	TMap<FName, FSignLine> WardrobeLines;
+	void BuildWardrobeSigns();
 	void WardrobeSign();
 	void EndFitting(bool Save);
 	void UpdateRooms(float DeltaSeconds);

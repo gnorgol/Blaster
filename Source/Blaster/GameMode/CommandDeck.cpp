@@ -112,6 +112,7 @@ void ACommandDeck::BeginPlay()
 			else Instruments.Add(Tag, *It);
 		}
 	}
+	BuildWardrobeSigns();
 	// The editor previews just the default model. In play, Refresh selects
 	// which one to show via the actor's hidden-in-game flag.
 	for (const auto* Name : Deck::Maps)

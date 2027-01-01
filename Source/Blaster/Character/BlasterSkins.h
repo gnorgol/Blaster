@@ -133,6 +133,8 @@ struct BLASTER_API FBlasterStyle
 	static constexpr uint8 LastPiece = 8;
 	using FField = uint8 FBlasterStyle::*;
 	static uint8 DefaultTop(FName Id);
+	float HairRootScale(FName Id) const;
+	static bool UsesStreetWardrobe(FName Id);
 	static bool Available(FName Id, FField Field, uint8 Choice);
 	uint8 Selected(FName Id, FField Field) const;
 	bool Fits(FName Id) const;

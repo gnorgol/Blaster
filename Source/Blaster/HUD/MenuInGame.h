@@ -159,6 +159,13 @@ private:
 	bool bUpdatingGraphics = false;
 	bool bSlidersDirty = false;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UComboBoxString> HairQualityComboBox;
+
+	void BuildHairQualityRow();
+	UFUNCTION()
+	void OnHairQualityChanged(FString Value, ESelectInfo::Type SelectionType);
+
 	void PopulateNvidiaSettings();
 	void UpdateNvidiaRows();
 	void UpdateRayTracingRows();

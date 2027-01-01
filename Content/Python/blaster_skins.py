@@ -1,4 +1,4 @@
-"""Blaster skin registration for UE 5.9. Only the catalog is modified."""
+"""Blaster skin registration for UE 5.9. Keep the assembled Blueprint intact."""
 import unreal as u
 
 CATALOG = "/Game/Characters/Skins/DA_BlasterSkins"
@@ -122,6 +122,54 @@ def make_skin(bp, portrait, shirt=None, accent=(0.33, 1, 0.8)):
     return skin
 
 
+def _fit_creator_hair(skin):
+    """Use the full Creator groom if it matches this card-only assembly."""
+    mapping = skin.get_editor_property("lod_mapping")
+    if skin.get_editor_property("lod_count") != 3 or "Hair" not in mapping:
+        return
+    levels = mapping["Hair"].copy()
+    if list(levels.get_editor_property("mapping")) != [3, 5, 7]:
+        return
+    grooms = skin.get_editor_property("grooms")
+    hair = grooms["Hair"].copy()
+    original = hair.get_editor_property("groom")
+    if not original or not original.get_name().startswith("Hair_"):
+        return
+    cut = original.get_name()
+    suffix = "" if cut == "Hair_S_BrushCut" else "_Binding"
+    source = u.load_asset(f"/MetaHumanCharacter/Optional/Grooms/Bindings/Hair/{cut}{suffix}")
+    if not source or not source.groom or not source.source_skeletal_mesh:
+        return
+
+    # Keep the character's own material overrides, including its original colour.
+    def slots(asset):
+        return [s.get_editor_property("slot_name") for s in asset.get_editor_property("hair_groups_materials")]
+
+    if slots(original) != slots(source.groom):
+        return
+    face = skin.get_editor_property("meshes")["Face"].get_editor_property("mesh")
+    name = skin.get_editor_property("skin_id")
+    path = f"/Game/Characters/Skins/Studio/Hair/GB_{name}_{cut[5:]}"
+    fit = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else None
+    if not fit:
+        fit = u.GroomLibrary.create_new_groom_binding_asset_with_path(
+            path, source.groom, face, source.num_interpolation_points,
+            source.source_skeletal_mesh, source.matching_section)
+        if not fit or not u.EditorAssetLibrary.save_loaded_asset(fit, False):
+            u.log_warning(f"BlasterTools - Liaison indisponible pour {name}. Coiffure assemblée conservée.")
+            return
+    if fit.groom != source.groom or fit.target_skeletal_mesh != face:
+        return
+
+    hair.set_editor_property("groom", source.groom)
+    hair.set_editor_property("binding", fit)
+    grooms["Hair"] = hair
+    levels.set_editor_property("mapping", [0, 3, 5])
+    mapping["Hair"] = levels
+    skin.set_editor_property("grooms", grooms)
+    skin.set_editor_property("lod_mapping", mapping)
+
+
 def append_skins(new_skins):
     catalog = u.load_asset(CATALOG)
     old = list(catalog.get_editor_property("skins"))
@@ -131,6 +179,8 @@ def append_skins(new_skins):
         if key.casefold() in ids:
             raise ValueError(f"Le skin {key} existe déjà. Choisis un autre nom pour la variante.")
         ids.add(key.casefold())
+    for skin in new_skins:
+        _fit_creator_hair(skin)
     with u.ScopedEditorTransaction("Blaster - Ajouter des skins"):
         catalog.modify()
         catalog.set_editor_property("skins", old + new_skins)

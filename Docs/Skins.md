@@ -6,7 +6,7 @@ Le menu **Outils → Blaster – Ajouter un skin** enregistre une entrée dans `
 
 Si tu lances plusieurs instances sous Windows dans le même dossier de sauvegarde, la première utilise `BlasterSkin.sav`, la deuxième `BlasterSkin_2.sav` et ainsi de suite. Chaque instance garde son profil jusqu'à sa fermeture. Pour retrouver les mêmes personnages lors du prochain test, ouvre les jeux dans le même ordre.
 
-Dans `CommandDeck`, face à la baie vitrée, regarde à gauche de la table Atlas. Le **vestiaire** donne directement sur la passerelle. Entre et avance jusqu’au podium si tu le souhaites. Le choix du personnage est gratuit. Le DLC Steam déverrouille la personnalisation des tenues, du visage et des accessoires.
+Dans `CommandDeck`, face à la baie vitrée, regarde à gauche de la table Atlas. Le **vestiaire** donne directement sur la passerelle. Entre et avance jusqu’au podium si tu le souhaites. Le choix du personnage est gratuit. La grille affiche huit personnages sur quatre rangées et le compteur indique la position de la sélection. S’il y a plus de huit personnages, utilise les flèches sous la grille pour changer de page. Le DLC Steam déverrouille la personnalisation des tenues, du visage et des accessoires.
 
 Le panneau reste dans la cabine pendant l’essayage. Clique sur les flèches d’une ligne pour modifier la valeur ou utilise les commandes ci-dessous. La ligne active est surlignée. Sans DLC, clique directement sur un nom dans la grille pour essayer le personnage. Le bouton **Voir le DLC sur Steam** (P au clavier ou RB sur la manette) ouvre la fiche du pack dans Steam ou dans le navigateur, sans valider ton choix de personnage.
 
@@ -38,18 +38,30 @@ Choisis le haut, le bas et les chaussures séparément. Les boutons **Mélanger*
 | Personnages | Hauts | Bas | Chaussures |
 | --- | --- | --- | --- |
 | Ettore, Myles, Victor et Walter | T-shirt, sweat, veste tech, sweat ample, parka, bomber, t-shirt relax | Chino, jean, pantalon tech, cargo, habillé, relax | Running, mocassins, tech, bottes, baskets, mules |
-| Ada et Céleste | Veste tech, hoodie, parka, bomber, t-shirt relax | Pantalon tech, short, cargo, habillé, relax | Tech, street, bottes, baskets, mules |
+| Ada, Céleste, Vivian et Tuya | Veste tech, hoodie, parka, bomber, t-shirt relax | Pantalon tech, short, cargo, habillé, relax | Tech, street, bottes, baskets, mules |
 
 - Sélectionne séparément une couleur pour le haut, le bas et les chaussures. **Origine** rétablit le matériau de la pièce.
 - La ligne **Coiffure** propose la coupe d’origine et douze variantes MetaHuman. Utilise gauche et droite pour parcourir les coupes compatibles avec le personnage. Le choix d’une coupe réaffiche les cheveux si tu avais choisi **Rasé**.
 - Essaie le bonnet ou la casquette portée dans les deux sens et choisis sa teinte. Pour éviter que les cheveux traversent le tissu, le couvre-chef masque la coiffure. **Aucun** la rétablit. Choisir une coiffure retire aussi le couvre-chef.
 - Sur la ligne **Yeux**, la caméra cadre les iris de plus près. Les choix sont **Origine**, **Brun**, **Noisette**, **Vert**, **Bleu** et **Gris**. Sélectionne une autre ligne pour quitter le gros plan. Sur la ligne **Couleur cheveux**, **Origine** reprend la couleur du personnage, quelle que soit la coupe choisie. Une teinte personnalisée s’applique aussi aux sourcils et à la pilosité disponible. **Rasé** sur la ligne des cheveux masque la coiffure.
-- Essaie les montures carrées, rondes ou azur. La ligne **Pilosité** propose **Moustache**, **Barbe** et **Rasé** pour les six personnages. La moustache et la barbe reprennent la couleur des cheveux. **Origine** rétablit la pilosité propre au personnage. Pour une peau naturellement glabre, **Origine** et **Rasé** donnent le même résultat.
+- Essaie les montures carrées, rondes ou azur. La ligne **Pilosité** propose **Moustache**, **Barbe** et **Rasé** pour les huit personnages. La moustache et la barbe reprennent la couleur des cheveux. **Origine** rétablit la pilosité propre au personnage. Pour une peau naturellement glabre, **Origine** et **Rasé** donnent le même résultat.
 - **Réinitialiser** rétablit le style d’origine dans l’aperçu. **Annuler** abandonne le brouillon. **Enregistrer** applique le style et le rend visible aux autres joueurs. Chaque personnage a son propre style dans la sauvegarde locale `BlasterSkin`.
 
 Pour modifier la morphologie, crée une variante dans Unreal avec le guide ci-dessous. Un nouveau personnage dispose par défaut de sa tenue d’origine et des réglages de couleur. Pour rendre les vêtements interchangeables, prépare les maillages décrits plus bas et complète les règles de compatibilité dans `FBlasterStyle::DefaultTop`, `FBlasterStyle::Available` et `FBlasterStyle::Selected` dans `BlasterSkins.cpp`.
 
 Les anciennes sauvegardes sont converties à la lecture par `FBlasterStyle::Migrate`. Conserve les identifiants des pièces déjà publiées. Un choix de couleur ne change pas la géométrie.
+
+### Qualité des cheveux
+
+Dans le menu de pause, ouvre **Graphismes → Qualité des cheveux**. Le choix prend effet immédiatement et reste enregistré sur ce PC. Il concerne le vestiaire, ton personnage, les autres joueurs et les bots. Il ne modifie ni leur sauvegarde ni la couleur de la coiffure.
+
+| Réglage | Rendu |
+| --- | --- |
+| Performance | Utilise des mèches sur plans texturés sur les modèles Creator. Ettore et Myles conservent leurs mèches individuelles à densité réduite. |
+| Équilibré | Affiche les mèches individuelles de près et réduit le détail plus tôt à distance. C’est le réglage par défaut. |
+| Ultra | Conserve les mèches individuelles plus loin sur les modèles Creator et augmente l’échantillonnage des contours. À privilégier si la carte graphique le permet. |
+
+Les mouvements dépendent de la simulation prévue pour la coupe. Certaines coupes courtes restent fixes. En gros plan, Équilibré et Ultra utilisent le même niveau de détail géométrique.
 
 ### Coiffures selon le personnage
 
@@ -57,11 +69,13 @@ Les six premières coupes après **Origine** sont le plaqué, le dégradé boucl
 
 | Personnage | Coupes de la deuxième rangée |
 | --- | --- |
-| Ada | Dégradé afro, pixie, carré bouclé, cheveux tirés en arrière, double chignon, boucles serrées |
+| Ada | Dégradé afro, pixie, carré bouclé, cheveux tirés en arrière, carré à frange, double chignon |
 | Céleste | Pixie, carré bouclé, court ébouriffé, cheveux tirés en arrière, carré à frange, double chignon |
 | Ettore | Coupe militaire, court ébouriffé, crête souple, court naturel, volume sur le dessus, tempes dégagées |
 | Myles | Coupe militaire, vagues 360, court ébouriffé, crête souple, court naturel, volume sur le dessus |
 | Victor | Coupe militaire, vagues 360, dégradé afro, court ébouriffé, crête souple, volume sur le dessus |
+| Vivian | Pixie, carré bouclé, crête souple, cheveux tirés en arrière, carré à frange, double chignon |
+| Tuya | Dégradé afro, pixie, court ébouriffé, cheveux tirés en arrière, carré à frange, double chignon |
 | Walter | Coupe militaire, vagues 360, dégradé afro, court ébouriffé, court naturel, boucles serrées |
 
 Dans l’éditeur, Unreal prépare la liaison au premier essayage d’une coupe. Pendant ce chargement, l’aperçu conserve la dernière image et affiche **Préparation de la coiffure…**.
@@ -72,10 +86,17 @@ Les pièces séparées utilisent les composants `Torso`, `Legs` et `Feet`. Pour 
 
 Pour les yeux de Myles et d’Ettore, `DyeEyes` règle la palette du matériau réfractif. Les autres personnages utilisent la texture d’iris précalculée. Dans `M_eye_eyeball_unified`, `BlasterIrisTint` conserve le motif de cette texture et remplace sa teinte quand l’alpha vaut 1. Par défaut, l’alpha vaut 0 et le matériau conserve les couleurs d’origine. Si tu réimportes les matériaux communs MetaHuman, vérifie ce paramètre.
 
+### Langues du vestiaire et du menu graphique
+
+Le vestiaire et le réglage de qualité des cheveux utilisent la langue du jeu. Le démarrage sur CommandDeck prend en compte la langue du jeu choisie dans Steam. Les paramètres de lancement explicites comme `-culture=fr` ou `-culture=ja` restent prioritaires. Le choix graphique est enregistré par indice, indépendamment du texte affiché.
+
+Pour ajouter une traduction, utilise la cible **Game** du tableau de bord de localisation d’Unreal. Les textes du vestiaire sont dans `BlasterWardrobe` et ceux des cheveux dans `BlasterMenu`. Après la compilation des langues, vérifie la grille avec `-NoWardrobeDLC` et les options de personnalisation avec le profil de test ci-dessous.
+
 ### Vérifier le vestiaire après une modification
 
 - Lance CommandDeck en mode jeu avec `-BlasterTestProfile`, puis exécute `Automation RunTests Blaster.Skins`. Le profil de test `BlasterSkinAutomation` isole les essais de la sauvegarde du joueur. L’option `-StudioShots` ajoute les vues de la cabine, de la tenue et du visage dans `Saved/Screenshots/WindowsEditor`.
 - Hors Steam, le vestiaire permet de choisir son personnage et garde les styles verrouillés. Pour simuler la personnalisation dans l’éditeur en mode jeu, ajoute `-ini:Game:[Blaster.Wardrobe]:SteamDlcAppId=0` pour cette session. Ajoute `-NoWardrobeDLC` pour forcer le profil sans licence. Ces simulations ne vérifient aucune licence Steam réelle.
+- Le test `Blaster.Skins.HairQuality` vérifie le sélecteur, la sauvegarde de test et le changement de détail en jeu. Avec `-StudioShots -GroomShots`, vérifie aussi les captures de face et de profil des huit personnages et compare les modes Performance et Ultra sur Céleste, Tuya et Ettore.
 - Pour comparer les iris, ajoute `-IrisShots -StudioShots` au profil de test et exécute `Automation RunTests Blaster.Skins.Studio` avec la personnalisation active. Les captures `IrisMyles0` à `IrisMyles5` montrent la palette dans l’ordre du panneau.
 - Pour vérifier la pilosité, lance le même test avec `-FacialShots -StudioShots`. Les captures `FaceHair<SkinId>1`, `2`, `3` et `0` montrent la moustache, la barbe, le visage rasé et le retour à l’apparence d’origine. Le test vérifie les associations aux maillages de visage dans `Studio/Hair/GB_<SkinId>_Mustache_S_Full` et `Studio/Hair/GB_<SkinId>_Beard_S_Full`.
 - Pour le contrôle réseau, démarre un hôte sur `/Game/Maps/CommandDeck?listen` et un client sur `127.0.0.1`, tous deux avec `-game -NoSteam -ini:Engine:[OnlineSubsystem]:DefaultPlatformService=Null -ini:Game:[Blaster.Wardrobe]:SteamDlcAppId=0 -BlasterTestProfile -StudioNetwork`. Lance `Automation RunTests Blaster.Skins.Network` sur les deux instances. Le test vérifie les tenues, coiffures, lunettes et couvre-chefs d’Ada et de Victor, puis une mise à jour de la teinte de Victor côté client.
@@ -92,7 +113,7 @@ Pour cet essai, le portrait reste celui d’Ada. Remplace-le ensuite par une cap
 
 ## Tenues du projet
 
-Les vêtements importés sont dans `Content/Fab/MetaHuman`. Dans Creator, choisis l’élément de garde-robe dont le nom commence par `WI_`, dans la catégorie **Outfits**, puis assemble le personnage. Les nouvelles tenues se trouvent aussi dans le vestiaire des six personnages.
+Les vêtements importés sont dans `Content/Fab/MetaHuman`. Dans Creator, choisis l’élément de garde-robe dont le nom commence par `WI_`, dans la catégorie **Outfits**, puis assemble le personnage. Les nouvelles tenues se trouvent aussi dans le vestiaire des huit personnages.
 
 | Personnage ou tenue | Tenue Fab | Ressource de garde-robe |
 | --- | --- | --- |
@@ -114,7 +135,7 @@ Les trois ensembles ajoutés utilisent des assemblages **UE Optimized Medium** d
 
 Le jeu charge les pièces ajustées dans `Studio/Pieces/<SkinId>/SK_<SkinId>_<zone>_<numéro>`. Les zones 0, 1 et 2 correspondent au haut, au bas et aux chaussures. Le corps d’origine pilote les animations. Chaque pièce contient les surfaces de peau découvertes dans la section `ExposedSkin`, qui reprend le matériau du personnage. Les trois niveaux de détail utilisent son squelette.
 
-Pour régénérer les pièces après une modification des sources, compile **BlasterEditor** et lance le code suivant dans un script Python via `UnrealEditor-Cmd -run=pythonscript -script=<fichier.py> -nullrhi`. Cette commande remplace les pièces générées pour le personnage indiqué. Remplace `Ada` par un autre identifiant ou par `All` pour reconstruire les six séries.
+Pour régénérer les pièces après une modification des sources, compile **BlasterEditor** et lance le code suivant dans un script Python via `UnrealEditor-Cmd -run=pythonscript -script=<fichier.py> -nullrhi`. Cette commande remplace les pièces générées pour le personnage indiqué. Remplace `Ada` par un autre identifiant ou par `All` pour reconstruire les huit séries.
 
 ```python
 import unreal as u
@@ -136,6 +157,8 @@ Pour ouvrir ou compiler le projet, installe **MetaHuman Creator Core Data** dans
 4. Importe dans `Content/Characters/Skins` une capture PNG cadrée aux épaules, au format paysage 3:2, par exemple 768 × 512. Nomme la texture `T_Portrait_Nora`. Pour garder une image nette, utilise le groupe de textures **UI** et la compression **UserInterface2D**. Tu peux aussi choisir un portrait provisoire et le remplacer après ton premier essai.
 5. Dans `Content/Characters`, recherche `BP_Nora OR T_Portrait_Nora`. Sélectionne ces deux ressources ensemble, sans matériau supplémentaire, puis utilise **Outils → Blaster – Ajouter un skin**. Choisis le Blueprint assemblé, pas le fichier source de Creator.
 6. Relance la partie. Vérifie le visage, les vêtements et les cheveux de près et de loin, puis teste le recul et les pas de côté dans le lobby.
+
+Pour une coiffure Creator reconnue sur un assemblage Medium, l’outil crée ou réutilise la liaison de la coupe complète dans `Studio/Hair`. Il conserve les matériaux du personnage. Si la coupe est personnalisée ou ses emplacements de matériaux diffèrent, le vestiaire garde la coiffure et les niveaux de détail de l’assemblage. Pour activer les mèches individuelles manuellement, lie la coupe Creator complète au visage, affecte le Groom et son Binding dans la fiche, puis règle la correspondance **Hair** sur `0, 3, 5`. Vérifie le résultat dans les trois modes avant de publier.
 
 ## Personnaliser la fiche
 

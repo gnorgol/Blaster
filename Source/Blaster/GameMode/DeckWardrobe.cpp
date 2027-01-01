@@ -5,37 +5,117 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/LODSyncComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "EngineUtils.h"
+#include "Engine/TextRenderActor.h"
+#include "Components/TextRenderComponent.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Text/STextBlock.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+
+#define LOCTEXT_NAMESPACE "BlasterWardrobe"
 
 namespace Wardrobe
 {
 	using S = FBlasterStyle;
 	struct FRow
 	{
-		const TCHAR* Title;
+		FText Title;
 		S::FField Field;
-		TArray<FString> Names;
+		TArray<FText> Names;
 	};
-	const TArray<FString> Colors = {TEXT("ORIGINE"), TEXT("ANTHRACITE"), TEXT("ARDOISE"), TEXT("ECRU"), TEXT("SABLE"), TEXT("OLIVE"), TEXT("PETROLE"), TEXT("BORDEAUX"), TEXT("TERRE CUITE")};
+	const TArray<FText> Colors = {LOCTEXT("Original", "Original"),
+		LOCTEXT("Charcoal", "Charcoal"),
+		LOCTEXT("Slate", "Slate"),
+		LOCTEXT("Ecru", "Ecru"),
+		LOCTEXT("Sand", "Sand"),
+		LOCTEXT("Olive", "Olive"),
+		LOCTEXT("Teal", "Teal"),
+		LOCTEXT("Wine", "Burgundy"),
+		LOCTEXT("Clay", "Terracotta")};
 	const FRow Rows[] = {
-		{TEXT("PERSONNAGE"), nullptr, {}},
-		{TEXT("Haut"), &S::Shirt, {TEXT("ORIGINE"),TEXT("T-SHIRT"),TEXT("SWEAT"),TEXT("TECH"),TEXT("HOODIE"),TEXT("AMPLE"),TEXT("PARKA"),TEXT("BOMBER"),TEXT("RELAX")}},
-		{TEXT("Couleur du haut"), &S::Top, Colors},
-		{TEXT("Bas"), &S::Pants, {TEXT("ORIGINE"),TEXT("CHINO"),TEXT("JEAN"),TEXT("TECH"),TEXT("SHORT"),TEXT(""),TEXT("CARGO"),TEXT("HABILLE"),TEXT("RELAX")}},
-		{TEXT("Couleur du bas"), &S::Bottom, Colors},
-		{TEXT("Chaussures"), &S::Footwear, {TEXT("ORIGINE"),TEXT("RUNNING"),TEXT("MOCASSINS"),TEXT("TECH"),TEXT("STREET"),TEXT(""),TEXT("BOTTES"),TEXT("BASKETS"),TEXT("MULES")}},
-		{TEXT("Couleur chaussures"), &S::Shoes, Colors},
-		{TEXT("Coiffure"), &S::Haircut, {TEXT("ORIGINE"),TEXT("PLAQUE"),TEXT("BOUCLE"),TEXT("NATTES"),TEXT("QUEUE"),TEXT("CARRE"),TEXT("CHIGNON"),TEXT("BROSSE"),TEXT("VAGUES"),TEXT("AFRO"),TEXT("PIXIE"),TEXT("ONDULE"),TEXT("EBOURIFFE"),TEXT("CRETE"),TEXT("COURT"),TEXT("BANANE"),TEXT("TIRE"),TEXT("FRANGE"),TEXT("DUO"),TEXT("RECULE"),TEXT("SPIRALES")}},
-		{TEXT("Couleur cheveux"), &S::Hair, {TEXT("ORIGINE"),TEXT("NOIR"),TEXT("BRUN"),TEXT("CHATAIN"),TEXT("CUIVRE"),TEXT("BLOND"),TEXT("ARGENT"),TEXT("RASE")}},
-		{TEXT("Yeux"), &S::Eyes, {TEXT("ORIGINE"),TEXT("BRUN"),TEXT("NOISETTE"),TEXT("VERT"),TEXT("BLEU"),TEXT("GRIS")}},
-		{TEXT("Lunettes"), &S::Glasses, {TEXT("AUCUNE"),TEXT("CARREES"),TEXT("RONDES"),TEXT("AZUR")}},
-		{TEXT("Pilosité"), &S::Shave, {TEXT("ORIGINE"),TEXT("MOUSTACHE"),TEXT("BARBE"),TEXT("RASE")}},
-		{TEXT("Couvre-chef"), &S::Hat, {TEXT("AUCUN"),TEXT("CASQUETTE"),TEXT("INVERSE"),TEXT("BONNET")}},
-		{TEXT("Couleur chapeau"), &S::HatColor, Colors},
+		{LOCTEXT("Character", "Character"), nullptr, {}},
+		{LOCTEXT("Shirt", "Top"), &S::Shirt, {LOCTEXT("Original", "Original"),
+			LOCTEXT("Tee", "T-shirt"),
+			LOCTEXT("Sweatshirt", "Sweatshirt"),
+			LOCTEXT("Tech", "Tech"),
+			LOCTEXT("Hoodie", "Hoodie"),
+			LOCTEXT("Loose", "Oversized"),
+			LOCTEXT("Parka", "Parka"),
+			LOCTEXT("Bomber", "Bomber"),
+			LOCTEXT("Relaxed", "Relaxed")}},
+		{LOCTEXT("TopColor", "Top color"), &S::Top, Colors},
+		{LOCTEXT("Pants", "Bottoms"), &S::Pants, {LOCTEXT("Original", "Original"),
+			LOCTEXT("Chinos", "Chinos"),
+			LOCTEXT("Jeans", "Jeans"),
+			LOCTEXT("Tech", "Tech"),
+			LOCTEXT("Shorts", "Shorts"),
+			FText::GetEmpty(),
+			LOCTEXT("Cargo", "Cargo"),
+			LOCTEXT("Formal", "Dress pants"),
+			LOCTEXT("Relaxed", "Relaxed")}},
+		{LOCTEXT("BottomColor", "Bottoms color"), &S::Bottom, Colors},
+		{LOCTEXT("Footwear", "Shoes"), &S::Footwear, {LOCTEXT("Original", "Original"),
+			LOCTEXT("Running", "Running shoes"),
+			LOCTEXT("Loafers", "Loafers"),
+			LOCTEXT("Tech", "Tech"),
+			LOCTEXT("Street", "Street"),
+			FText::GetEmpty(),
+			LOCTEXT("Boots", "Boots"),
+			LOCTEXT("Sneakers", "Sneakers"),
+			LOCTEXT("Mules", "Mules")}},
+		{LOCTEXT("ShoeColor", "Shoe color"), &S::Shoes, Colors},
+		{LOCTEXT("Haircut", "Hairstyle"), &S::Haircut, {LOCTEXT("Original", "Original"),
+			LOCTEXT("Slick", "Slicked back"),
+			LOCTEXT("Curly", "Curly fade"),
+			LOCTEXT("Braids", "Cornrows"),
+			LOCTEXT("Ponytail", "Low ponytail"),
+			LOCTEXT("Bob", "Tousled bob"),
+			LOCTEXT("Bun", "Braided bun"),
+			LOCTEXT("Buzz", "Buzz cut"),
+			LOCTEXT("Waves", "Waves"),
+			LOCTEXT("Afro", "Afro fade"),
+			LOCTEXT("Pixie", "Pixie"),
+			LOCTEXT("Wavy", "Wavy bob"),
+			LOCTEXT("Messy", "Tousled"),
+			LOCTEXT("Mohawk", "Faux hawk"),
+			LOCTEXT("Short", "Short"),
+			LOCTEXT("Quiff", "Quiff"),
+			LOCTEXT("Pulled", "Pulled back"),
+			LOCTEXT("Bangs", "Bangs"),
+			LOCTEXT("Buns", "Double buns"),
+			LOCTEXT("Receding", "Receding"),
+			LOCTEXT("Coils", "Coils")}},
+		{LOCTEXT("HairColor", "Hair color"), &S::Hair, {LOCTEXT("Original", "Original"),
+			LOCTEXT("Black", "Black"),
+			LOCTEXT("Brown", "Brown"),
+			LOCTEXT("Chestnut", "Chestnut"),
+			LOCTEXT("Copper", "Copper"),
+			LOCTEXT("Blond", "Blond"),
+			LOCTEXT("Silver", "Silver"),
+			LOCTEXT("Shaved", "Shaved")}},
+		{LOCTEXT("Eyes", "Eyes"), &S::Eyes, {LOCTEXT("Original", "Original"),
+			LOCTEXT("Brown", "Brown"),
+			LOCTEXT("Hazel", "Hazel"),
+			LOCTEXT("Green", "Green"),
+			LOCTEXT("Blue", "Blue"),
+			LOCTEXT("Grey", "Gray")}},
+		{LOCTEXT("Glasses", "Glasses"), &S::Glasses, {LOCTEXT("None", "None"),
+			LOCTEXT("Square", "Square"),
+			LOCTEXT("Round", "Round"),
+			LOCTEXT("Azure", "Azure")}},
+		{LOCTEXT("Facial", "Facial hair"), &S::Shave, {LOCTEXT("Original", "Original"),
+			LOCTEXT("Mustache", "Mustache"),
+			LOCTEXT("Beard", "Beard"),
+			LOCTEXT("Shaved", "Shaved")}},
+		{LOCTEXT("Hat", "Headwear"), &S::Hat, {LOCTEXT("None", "None"),
+			LOCTEXT("Cap", "Cap"),
+			LOCTEXT("Backwards", "Backwards cap"),
+			LOCTEXT("Beanie", "Beanie")}},
+		{LOCTEXT("HatColor", "Headwear color"), &S::HatColor, Colors},
 	};
 	constexpr int32 Count = UE_ARRAY_COUNT(Rows);
 }
@@ -164,13 +244,17 @@ void ACommandDeck::ShowLook(bool Apply)
 	auto* Model = Mannequin.Get();
 	if (!Model) return;
 	const auto* Catalog = WardrobeCatalog.Get();
-	if (Apply) Model->SetSkin(Catalog->Skins[SkinIndex].SkinId, Draft);
+	if (Apply)
+	{
+		Model->SetSkin(Catalog->Skins[SkinIndex].SkinId, Draft);
+		// Only the local mannequin stays at portrait detail during a fitting.
+		if (auto* Sync = Model->FindComponentByClass<ULODSyncComponent>()) Sync->ForcedLOD = 0;
+	}
 	const double Half = Model->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	// The lobby mesh sits 6 cm lower than the capsule bottom in the raw idle.
 	constexpr double PlatformTop = 14.;
 	constexpr double IdleOffset = 6.;
-	Model->SetActorLocationAndRotation(FVector(84,-1560,Half + PlatformTop + IdleOffset), FRotator(0,PreviewYaw + 74.f,0),
-		false, nullptr, ETeleportType::TeleportPhysics);
+	if (Apply) Model->SetActorLocation(FVector(84,-1560,Half + PlatformTop + IdleOffset));
 	FrameFitting();
 	WardrobeSign();
 }
@@ -367,14 +451,14 @@ void ACommandDeck::RefreshPanel()
 	TMap<int32, FLinearColor> Swatches;
 	if (bCanStyle)
 	{
-		Labels.Add(TEXT("Personnage"));
+		Labels.Add(Wardrobe::Rows[0].Title.ToString() + FString::Printf(TEXT("   %d / %d"), SkinIndex+1, WardrobeCatalog->Skins.Num()));
 		Values.Add(WardrobeCatalog->Skins[SkinIndex].DisplayName.ToString());
 		for (int32 I=1; I<Wardrobe::Count; ++I)
 		{
 			const auto& Row = Wardrobe::Rows[I];
-			Labels.Add(Row.Title);
+			Labels.Add(Row.Title.ToString());
 			const uint8 Value = Draft.*Row.Field;
-			Values.Add(Row.Names[Value]);
+			Values.Add(Row.Names[Value].ToString());
 			if (Value && Row.Field == &FBlasterStyle::Eyes)
 			{
 				static const uint32 EyeColors[] = {0, 0x844324, 0xB28A40, 0x41996C, 0x4596E0, 0x99A8B5};
@@ -412,6 +496,13 @@ void ACommandDeck::UpdateWardrobe(APlayerController* PC, bool Active, bool Use, 
 		EndFitting(false);
 		return;
 	}
+	// Rotate over several simulation steps. Teleporting 30 degrees on each
+	// key press prevents longer grooms from following the head naturally.
+	const float CurrentYaw = Mannequin->GetActorRotation().Yaw;
+	const float Yaw = FMath::FixedTurn(CurrentYaw, 74.f + PreviewYaw, GetWorld()->GetDeltaSeconds() * 180.f);
+	if (!FMath::IsNearlyZero(FMath::FindDeltaAngleDegrees(CurrentYaw,Yaw)))
+		Mannequin->SetActorRotation(FRotator(0,Yaw,0));
+
 	for (TActorIterator<ABlasterCharacter> It(GetWorld()); It; ++It)
 	{
 		if (*It != Mannequin.Get() && !PC->HiddenActors.Contains(*It))
@@ -508,21 +599,72 @@ void ACommandDeck::UpdateWardrobe(APlayerController* PC, bool Active, bool Use, 
 	}
 }
 
+// The original distance-field font on the signs only contains Latin glyphs.
+// Slate provides the same fallback fonts as the interactive panel.
+void ACommandDeck::BuildWardrobeSigns()
+{
+	if (!FApp::CanEverRender()) return;
+	for (TActorIterator<ATextRenderActor> It(GetWorld()); It; ++It)
+	{
+		auto* Text = It->GetTextRender();
+		const FString Original = Text->Text.ToString();
+		const bool Board = It->ActorHasTag("FittingBoard");
+		const bool Direction = Original == TEXT("<   VESTIAIRE");
+		if (!Board && !Direction && Original != TEXT("VESTIAIRE")) continue;
+		FName Key = Direction ? TEXT("FitDirection") : TEXT("FitHeading");
+		if (Board)
+		{
+			for (FName Tag : It->Tags)
+				if (Tag != "FittingBoard" && Tag.ToString().StartsWith(TEXT("Fit"))) Key = Tag;
+		}
+		Text->SetText(FText::GetEmpty());
+		if (Key == TEXT("FitNext2")) continue;
+		auto* Line = NewObject<UWidgetComponent>(*It);
+		Line->SetupAttachment(Text);
+		Line->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Line->SetCastShadow(false);
+		Line->SetBlendMode(EWidgetBlendMode::Transparent);
+		Line->SetManuallyRedraw(true);
+		Line->SetDrawSize(FVector2D(1024,120));
+		const float Scale = (Board ? 182.f : 386.f) / 1024.f;
+		Line->SetRelativeScale3D(FVector(Scale));
+		const int32 Size = FMath::RoundToInt(Text->WorldSize / Scale * .68f);
+		FSignLine& Label = WardrobeLines.Add(Key);
+		Label.Display = Line;
+		Line->SetSlateWidget(SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+			[ SAssignNew(Label.Caption, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",Size))
+			  .ColorAndOpacity(FLinearColor::FromSRGBColor(Text->TextRenderColor)) ]);
+		Line->RegisterComponent();
+	}
+}
+
 void ACommandDeck::WardrobeSign()
 {
-	if (!Mannequin.IsValid())
+	if (Mannequin.IsValid())
 	{
-		Display("FitTitle", TEXT("VESTIAIRE"));
-		Display("FitPrev2", TEXT("PERSONNAGES"));
-		Display("FitPrev", TEXT("TENUES ET ACCESSOIRES"));
-		Display("FitRow", GetWorld()->GetTimeSeconds() < FitMessageUntil ? TEXT("TENUE ENREGISTREE") :
-			bByWardrobe ? TEXT("[E]   SE CHANGER") : TEXT("ENTREZ LIBREMENT"));
-		Display("FitNext", TEXT("ESSAYAGE PRIVE"));
-		Display("FitNext2", TEXT(""));
-		Display("FitHelp", TEXT("PERSONNAGES GRATUITS"));
-		Display("FitTools", TEXT("STYLES   /   DLC STEAM"));
-		Display("FitAction", TEXT("ORION"));
+		RefreshPanel();
 		return;
 	}
-	RefreshPanel();
+	auto Show = [this](FName Key, FString Value)
+	{
+		auto* Line = WardrobeLines.Find(Key);
+		if (!Line || !Line->Display.IsValid() || Line->LastText == Value) return;
+		Line->LastText = MoveTemp(Value);
+		Line->Caption->SetText(FText::FromString(Line->LastText));
+		Line->Display->RequestRenderUpdate();
+	};
+	const FString Title = LOCTEXT("Wardrobe", "Wardrobe").ToString().ToUpper();
+	Show("FitHeading", Title);
+	Show("FitDirection", TEXT("<   ") + Title);
+	Show("FitTitle", Title);
+	Show("FitPrev2", LOCTEXT("Characters", "Characters").ToString());
+	Show("FitPrev", LOCTEXT("Clothes", "Clothing and accessories").ToString());
+	Show("FitRow", GetWorld()->GetTimeSeconds() < FitMessageUntil ? LOCTEXT("Saved", "Outfit saved").ToString() :
+		bByWardrobe ? (bPad ? TEXT("[X]   ") : TEXT("[E]   ")) + LOCTEXT("Change", "Change outfit").ToString() : LOCTEXT("Enter", "Step inside").ToString());
+	Show("FitNext", LOCTEXT("Private", "Private fitting").ToString());
+	Show("FitHelp", LOCTEXT("Free", "Free characters").ToString());
+	Show("FitTools", LOCTEXT("Styles", "Styles / Steam DLC").ToString());
+	Show("FitAction", TEXT("ORION"));
 }
+
+#undef LOCTEXT_NAMESPACE

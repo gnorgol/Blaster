@@ -4,7 +4,6 @@
 #include "MenuInGame.h"
 #include "Blaster/GameMode/BlasterGameMode.h"
 #include "Blaster/PlayerController/BlasterLobbyPlayerController.h"
-#include "Internationalization/Culture.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/Button.h"
 #include "MultiplayerSessionsSubsystem.h"
@@ -39,17 +38,17 @@
 #include "NISLibrary.h"
 #include "StreamlineLibraryDLSSG.h"
 #include "SaveGraphicsSetting.h"
+#include "Blueprint/WidgetTree.h"
 
 namespace
 {
 	FText ExitButtonLabel(const APlayerController* PC)
 	{
-		const bool bFrench = FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName() == TEXT("fr");
 		if (PC && PC->IsA<ABlasterLobbyPlayerController>())
-			return bFrench ? NSLOCTEXT("BlasterMenu", "QuitFR", "Quitter le jeu") : NSLOCTEXT("BlasterMenu", "Quit", "Quit game");
+			return NSLOCTEXT("BlasterMenu", "Quit", "Quit game");
 		if (PC && PC->GetNetMode() == NM_Client)
-			return bFrench ? NSLOCTEXT("BlasterMenu", "LeaveFR", "Quitter la partie") : NSLOCTEXT("BlasterMenu", "Leave", "Leave match");
-		return bFrench ? NSLOCTEXT("BlasterMenu", "LobbyFR", "Retour au lobby") : NSLOCTEXT("BlasterMenu", "Lobby", "Return to lobby");
+			return NSLOCTEXT("BlasterMenu", "Leave", "Leave match");
+		return NSLOCTEXT("BlasterMenu", "Lobby", "Return to lobby");
 	}
 }
 
@@ -265,6 +264,7 @@ bool UMenuInGame::Initialize()
 	{
 		return false;
 	}
+	BuildHairQualityRow();
 	if (ResumeButton)
 	{
 		ResumeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::MenuTeardown);
@@ -496,6 +496,16 @@ void UMenuInGame::GraphicSettingButtonClicked()
 		//}
 	}
 	PopulateNvidiaSettings();
+	if (HairQualityComboBox)
+	{
+		// Combo boxes store strings. Resolve them in the current language every time the page opens.
+		TGuardValue<bool> Updating(bUpdatingGraphics, true);
+		HairQualityComboBox->ClearOptions();
+		HairQualityComboBox->AddOption(NSLOCTEXT("BlasterMenu", "HairPerformance", "Performance").ToString());
+		HairQualityComboBox->AddOption(NSLOCTEXT("BlasterMenu", "HairBalanced", "Balanced").ToString());
+		HairQualityComboBox->AddOption(NSLOCTEXT("BlasterMenu", "HairUltra", "Ultra").ToString());
+		HairQualityComboBox->SetSelectedIndex(int32(Graphics->HairQuality));
+	}
 	BindGraphicUIEvents();
 
 }
@@ -637,6 +647,43 @@ void UMenuInGame::OnAimSensitivityValueChanged(float Value)
 	}
 }
 
+void UMenuInGame::BuildHairQualityRow()
+{
+	if (HairQualityComboBox || !QualityComboBox) return;
+	auto* Reference = Cast<UHorizontalBox>(QualityComboBox->GetParent());
+	auto* List = Reference ? Cast<UVerticalBox>(Reference->GetParent()) : nullptr;
+	auto* Title = Reference ? Cast<UTextBlock>(Reference->GetChildAt(0)) : nullptr;
+	if (!List || !Title) return;
+
+	// Use the same slot sizing and theme as the existing quality row, before Slate builds the list.
+	auto* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
+	auto* Label = WidgetTree->ConstructWidget<UTextBlock>();
+	Label->SetFont(Title->GetFont());
+	Label->SetColorAndOpacity(Title->GetColorAndOpacity());
+	Label->SetText(NSLOCTEXT("BlasterMenu", "HairQuality", "Hair quality"));
+	Row->AddChild(Label, Title->Slot);
+	HairQualityComboBox = NewObject<UComboBoxString>(WidgetTree, UComboBoxString::StaticClass(),
+		TEXT("HairQualityComboBox"), RF_Transient, QualityComboBox);
+	HairQualityComboBox->Slot = nullptr;
+	HairQualityComboBox->OnSelectionChanged.Clear();
+	HairQualityComboBox->OnSelectionChanged.AddDynamic(this, &ThisClass::OnHairQualityChanged);
+	Row->AddChild(HairQualityComboBox, QualityComboBox->Slot);
+	List->InsertChildAt(List->GetChildIndex(Reference) + 1, Row, Reference->Slot);
+}
+
+void UMenuInGame::OnHairQualityChanged(FString Value, ESelectInfo::Type SelectionType)
+{
+	if (!Graphics || bUpdatingGraphics || !HairQualityComboBox) return;
+	const int32 Index = HairQualityComboBox->FindOptionIndex(Value);
+	if (Index < 0 || Index > int32(EBlasterHairQuality::Ultra) || Index == int32(Graphics->HairQuality)) return;
+	Graphics->HairQuality = static_cast<EBlasterHairQuality>(Index);
+	if (auto* Subsystem = GetWorld()->GetSubsystem<UBlasterGraphicsSubsystem>())
+	{
+		Subsystem->SetHairQuality(Graphics->HairQuality);
+	}
+	Graphics->Save();
+}
+
 void UMenuInGame::OnQualityComboBoxValueChanged(FString Value, ESelectInfo::Type SelectionType)
 {
 	const int32 Quality = QualityComboBox->FindOptionIndex(Value);
@@ -648,6 +695,8 @@ void UMenuInGame::OnQualityComboBoxValueChanged(FString Value, ESelectInfo::Type
 		if (Graphics)
 		{
 			Graphics->ApplyUpscaling(GetWorld());
+			if (auto* Subsystem = GetWorld()->GetSubsystem<UBlasterGraphicsSubsystem>())
+				Subsystem->SetHairQuality(Graphics->HairQuality);
 			UpdateRayTracingRows();
 		}
 	}
@@ -1238,6 +1287,7 @@ void UMenuInGame::BuildNavigation(UWidget* Panel)
 	else if (Panel == GraphicSettingPanel)
 	{
 		AddRow({QualityComboBox});
+		AddRow({HairQualityComboBox.Get()});
 		AddRow({RayTracingComboBox});
 		AddRow({RayLightingComboBox});
 		AddRow({DisplayModeComboBox});

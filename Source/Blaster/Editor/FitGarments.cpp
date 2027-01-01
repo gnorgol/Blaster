@@ -343,7 +343,7 @@ void Run(const TArray<FString>& Args)
 	{
 		const auto Id = Target.SkinId;
 		if (!FBlasterStyle::DefaultTop(Id) || (!Args.Contains(Id.ToString()) && !Args.Contains(TEXT("All")))) continue;
-		const bool Female = Id == TEXT("Ada") || Id == TEXT("Celeste");
+		const bool Female = FBlasterStyle::UsesStreetWardrobe(Id);
 		for (int32 Style = 1; Style <= FBlasterStyle::LastPiece; ++Style)
 		{
 			if (!FBlasterStyle::Available(Id, &FBlasterStyle::Shirt, Style)) continue;

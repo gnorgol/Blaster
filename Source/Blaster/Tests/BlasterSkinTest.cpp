@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GroomComponent.h"
+#include "Blaster/HUD/SaveGraphicsSetting.h"
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -109,9 +110,12 @@ bool FBlasterSkinTest::RunTest(const FString& Parameters)
 		{
 			TestEqual(Label + TEXT(" LOD count"), Sync->NumLODs, Skin.LODCount);
 			const auto* HairLODs = Sync->CustomLODMapping.Find(TEXT("Hair"));
-			if (Skin.LODCount == 3)
+			if (Skin.LODCount == 3 && FBlasterStyle::DefaultTop(Skin.SkinId))
 			{
-				TestTrue(Label + TEXT(" optimized hair"), HairLODs && HairLODs->Mapping == TArray<int32>({3,5,7}));
+				const auto Quality = World->GetSubsystem<UBlasterGraphicsSubsystem>()->GetHairQuality();
+				const auto Expected = Quality == EBlasterHairQuality::Performance ? TArray<int32>{3,5,7}
+					: Quality == EBlasterHairQuality::Ultra ? TArray<int32>{0,1,3} : TArray<int32>{0,3,5};
+				TestTrue(Label + TEXT(" hair quality applied on spawn"), HairLODs && HairLODs->Mapping == Expected);
 			}
 		}
 		TestEqual(Label + TEXT(" applied"), Pawn->GetSkinId(), Skin.SkinId);
@@ -180,10 +184,16 @@ bool FBlasterSkinTest::RunTest(const FString& Parameters)
 		auto* OriginalFace = (*Face)->GetSkeletalMeshAsset();
 		auto* OriginalTop = (*Top)->GetSkeletalMeshAsset();
 		FBlasterStyle Legacy;
+		if (Skin.SkinId == TEXT("Ada"))
+		{
+			Legacy.Haircut = 20;
+			Legacy.Migrate(Skin.SkinId);
+			TestEqual(TEXT("Saved coils match original cut"), Legacy.Haircut, uint8(0));
+		}
 		Legacy.Outfit = 7;
 		Legacy.Migrate(Skin.SkinId);
 		TestTrue(Label + TEXT(" legacy save becomes separate pieces"), Legacy.Fits(Skin.SkinId)
-			&& Legacy.Shirt==7 && Legacy.Pants==7 && Legacy.Footwear==7 && !Legacy.Outfit);
+			&& Legacy.Shirt==7 && Legacy.Pants==7 && Legacy.Selected(Skin.SkinId, &FBlasterStyle::Footwear)==7 && !Legacy.Outfit);
 		FBlasterStyle Random;
 		Random.ShuffleOutfit(Skin.SkinId);
 		TestTrue(Label + TEXT(" shuffle selects a different compatible outfit"),
@@ -322,7 +332,7 @@ bool FBlasterStyleNetworkTest::RunTest(const FString& Parameters)
 		Look.Shirt = Host ? 6 : 8;
 		Look.Pants = Host ? 2 : 4;
 		Look.Footwear = Host ? 3 : 7;
-		Look.Haircut = Host ? 8 : 20;
+		Look.Haircut = Host ? 8 : 17;
 		Look.Hat = Host ? 3 : 1;
 		if (!Sent)
 		{
@@ -340,7 +350,7 @@ bool FBlasterStyleNetworkTest::RunTest(const FString& Parameters)
 			if (bAwaitingAck) return It->GetSkinStyle().Top == 7;
 			if (It->GetSkinStyle().Top != (Host ? 6 : 8) || It->GetSkinStyle().Glasses != (Host ? 3 : 2)) continue;
 			TestEqual(TEXT("Peer shirt"), It->GetSkinStyle().Shirt, uint8(Host ? 8 : 6));
-			TestEqual(TEXT("Peer haircut"), It->GetSkinStyle().Haircut, uint8(Host ? 20 : 8));
+			TestEqual(TEXT("Peer haircut"), It->GetSkinStyle().Haircut, uint8(Host ? 17 : 8));
 			TestEqual(TEXT("Peer pants"), It->GetSkinStyle().Pants, uint8(Host ? 4 : 2));
 			TestEqual(TEXT("Peer shoes"), It->GetSkinStyle().Footwear, uint8(Host ? 7 : 3));
 			auto* Hat = FindObject<UStaticMeshComponent>(*It, TEXT("SkinHat"));

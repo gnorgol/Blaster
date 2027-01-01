@@ -255,6 +255,7 @@ void ABlasterCharacter::OnRep_SkinStyle()
 				Part->SetGroomAsset(nullptr, nullptr);
 				Part->EmptyOverrideMaterials();
 				Part->SetGroomAsset(Groom, Binding);
+				Part->SetHairRootScale(Style.HairRootScale(SkinId));
 				AppliedHaircut = Style.Haircut;
 				AppliedHairTint = INDEX_NONE;
 			}

@@ -1,6 +1,7 @@
 #include "BlasterSkins.h"
 
 #include "BlasterCharacter.h"
+#include "Blaster/HUD/SaveGraphicsSetting.h"
 #include "Animation/AnimInstance.h"
 #include "Algo/Find.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -192,6 +193,11 @@ void ABlasterCharacter::ApplySkin()
 		if (const auto* Spec = Skin.Grooms.Find(Hair->GetFName()))
 		{
 			Hair->SetGroomAsset(Spec->Groom, Spec->Binding);
+			if (Hair->GetFName() == TEXT("Hair") && Spec->Groom)
+			{
+				// Add coverage at the scalp without thickening the tips.
+				Hair->SetHairRootScale(SkinStyle.HairRootScale(SkinId));
+			}
 			ReplaceMaterials(Hair, Spec->Materials);
 		}
 	}
@@ -202,17 +208,33 @@ void ABlasterCharacter::ApplySkin()
 	OnRep_SkinStyle();
 }
 
+float FBlasterStyle::HairRootScale(FName Id) const
+{
+	if (!Haircut && Id == TEXT("Ettore")) return 2.25f;
+	if (!Haircut && Id == TEXT("Victor")) return 1.38f;
+	return 1.2f;
+}
+
 uint8 FBlasterStyle::DefaultTop(FName Id)
 {
 	if (Id == TEXT("Ettore") || Id == TEXT("Walter")) return 1;
 	if (Id == TEXT("Myles")) return 2;
 	if (Id == TEXT("Victor") || Id == TEXT("Ada")) return 3;
 	if (Id == TEXT("Celeste")) return 4;
+	if (Id == TEXT("Vivian")) return 7;
+	if (Id == TEXT("Tuya")) return 6;
 	return 0;
+}
+
+bool FBlasterStyle::UsesStreetWardrobe(FName Id)
+{
+	return Id == TEXT("Ada") || Id == TEXT("Celeste") || Id == TEXT("Vivian") || Id == TEXT("Tuya");
 }
 
 void FBlasterStyle::Migrate(FName Id)
 {
+	// Ada's former coil option is now her original full-detail groom.
+	if (Id == TEXT("Ada") && Haircut == 20) Haircut = 0;
 	if (!Outfit || Outfit > LastPiece) return;
 	Shirt = Outfit;
 	Pants = Outfit == 5 ? 1 : Outfit;
@@ -233,14 +255,16 @@ bool FBlasterStyle::Available(FName Id, FField Field, uint8 Choice)
 			{TEXT("Ettore"), {7, 12, 13, 14, 15, 19}},
 			{TEXT("Myles"), {7, 8, 12, 13, 14, 15}},
 			{TEXT("Walter"), {7, 8, 9, 12, 14, 20}},
-			{TEXT("Ada"), {9, 10, 11, 16, 18, 20}},
-			{TEXT("Celeste"), {10, 11, 12, 16, 17, 18}}
+			{TEXT("Ada"), {9, 10, 11, 16, 17, 18}},
+			{TEXT("Celeste"), {10, 11, 12, 16, 17, 18}},
+			{TEXT("Vivian"), {10, 11, 13, 16, 17, 18}},
+			{TEXT("Tuya"), {9, 10, 12, 16, 17, 18}}
 		};
 		const auto* Cuts = Profiles.Find(Id);
 		return Cuts && Cuts->Contains(Choice);
 	}
 	if (Choice > LastPiece || (Choice == 5 && Field != &FBlasterStyle::Shirt)) return false;
-	const bool bStreet = Id == TEXT("Ada") || Id == TEXT("Celeste");
+	const bool bStreet = UsesStreetWardrobe(Id);
 	return bStreet ? Choice != 1 && Choice != 2 && Choice != 5 : Choice != 4;
 }
 
@@ -280,7 +304,6 @@ void ABlasterCharacter::RefreshOutfit(const FBlasterSkin& Skin, const FBlasterSt
 	const FName Id = Skin.SkinId;
 	const uint8 Choices[] = {Style.Selected(Id,&FBlasterStyle::Shirt), Style.Selected(Id,&FBlasterStyle::Pants),
 		Style.Selected(Id,&FBlasterStyle::Footwear)};
-	const bool bFullGroom = Style.Haircut && Skin.LODCount == 3;
 	const int32 Key = Choices[0] | (Choices[1]<<4) | (Choices[2]<<8);
 	const bool bClothesChanged = AppliedOutfit != Key;
 	if (!bClothesChanged && AppliedShave == Style.Shave && (AppliedHaircut != 0) == (Style.Haircut != 0)) return;
@@ -341,7 +364,6 @@ void ABlasterCharacter::RefreshOutfit(const FBlasterSkin& Skin, const FBlasterSt
 	if (auto* Sync = FindComponentByClass<ULODSyncComponent>())
 	{
 		auto Mapping = Skin.LODMapping;
-		if (bFullGroom) Mapping.FindOrAdd(TEXT("Hair")).Mapping = {0,3,5};
 		if (Skin.LODCount == 3 && (Style.Shave == 1 || Style.Shave == 2))
 		{
 			Mapping.FindOrAdd(Style.Shave == 1 ? TEXT("Mustache") : TEXT("Beard")).Mapping = {0,3,5};
@@ -352,6 +374,37 @@ void ABlasterCharacter::RefreshOutfit(const FBlasterSkin& Skin, const FBlasterSt
 		Sync->ForcedLOD = Skin.LODMapping.Contains(TEXT("Hair")) ? -1 : 0;
 		Sync->NumLODs = Skin.LODCount;
 		Sync->CustomLODMapping = MoveTemp(Mapping);
-		Sync->RefreshSyncComponents();
+		RefreshHairQuality();
 	}
+}
+
+void ABlasterCharacter::RefreshHairQuality()
+{
+	auto* Sync = FindComponentByClass<ULODSyncComponent>();
+	if (!Sync || !SkinCatalog || SkinId.IsNone()) return;
+	const auto* Graphics = GetWorld()->GetSubsystem<UBlasterGraphicsSubsystem>();
+	const auto Quality = Graphics ? Graphics->GetHairQuality() : EBlasterHairQuality::Balanced;
+	const int32 Index = SkinCatalog->FindIndex(SkinId);
+	if (Index == INDEX_NONE) return;
+	const auto* Detail = SkinCatalog->Skins[Index].LODMapping.Find(TEXT("Hair"));
+	// Preserve card-only imports. A full Creator binding starts at strand level 0.
+	const bool bStrands = SkinStyle.Haircut || (Detail && !Detail->Mapping.IsEmpty() && Detail->Mapping[0] == 0);
+	if (Sync->NumLODs == 3 && bStrands)
+	{
+		auto& Hair = Sync->CustomLODMapping.FindOrAdd(TEXT("Hair")).Mapping;
+		switch (Quality)
+		{
+		case EBlasterHairQuality::Performance: Hair = {3,5,7}; break;
+		case EBlasterHairQuality::Ultra: Hair = {0,1,3}; break;
+		default: Hair = {0,3,5}; break;
+		}
+	}
+	else if (SkinId == TEXT("Ettore") || SkinId == TEXT("Myles"))
+	{
+		auto& Hair = Sync->CustomLODMapping.FindOrAdd(TEXT("Hair")).Mapping;
+		// Legacy Ettore and Myles have no visible cards. Their second strand
+		// level is the lightest safe option, even on the performance preset.
+		Hair.Init(Quality == EBlasterHairQuality::Performance ? 1 : 0, FMath::Max(1, Sync->NumLODs));
+	}
+	Sync->RefreshSyncComponents();
 }

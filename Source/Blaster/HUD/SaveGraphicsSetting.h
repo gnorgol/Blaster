@@ -13,6 +13,14 @@
 #include "SaveGraphicsSetting.generated.h"
 
 UENUM()
+enum class EBlasterHairQuality : uint8
+{
+	Performance,
+	Balanced,
+	Ultra
+};
+
+UENUM()
 enum class EBlasterRayLighting : uint8
 {
 	SurfaceCache,
@@ -26,6 +34,9 @@ class BLASTER_API USaveGraphicsSetting : public USaveGame
 	GENERATED_BODY()
 
 public:
+	UPROPERTY()
+	EBlasterHairQuality HairQuality = EBlasterHairQuality::Balanced;
+
 	// Preserve the original slot and field names for existing players.
 	UPROPERTY()
 	EUpscaleMode CurrentUpscaleMode = EUpscaleMode::EUM_Default;
@@ -83,4 +94,9 @@ class UBlasterGraphicsSubsystem : public UWorldSubsystem
 	GENERATED_BODY()
 public:
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	EBlasterHairQuality GetHairQuality() const { return HairQuality; }
+	void SetHairQuality(EBlasterHairQuality Quality);
+
+private:
+	EBlasterHairQuality HairQuality = EBlasterHairQuality::Balanced;
 };

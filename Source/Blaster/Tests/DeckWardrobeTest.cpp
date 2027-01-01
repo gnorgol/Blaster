@@ -5,6 +5,10 @@
 #include "Blaster/GameMode/WardrobePanel.h"
 #include "Blaster/Character/BlasterCharacter.h"
 #include "Blaster/HUD/MenuInGame.h"
+#include "Blaster/HUD/SaveGraphicsSetting.h"
+#include "Components/Button.h"
+#include "Internationalization/Culture.h"
+#include "Components/ComboBoxString.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/WidgetComponent.h"
@@ -19,6 +23,54 @@
 #include "InputKeyEventArgs.h"
 #include "Tests/AutomationCommon.h"
 #include "UnrealClient.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBlasterHairQualityTest, "Blaster.Skins.HairQuality",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FBlasterHairQualityTest::RunTest(const FString& Parameters)
+{
+	if (!FParse::Param(FCommandLine::Get(), TEXT("BlasterTestProfile")) || !FApp::CanEverRender()) return true;
+	auto* World = AutomationCommon::GetAnyGameWorld();
+	auto* PC = World ? World->GetFirstPlayerController() : nullptr;
+	auto* Pawn = PC ? Cast<ABlasterCharacter>(PC->GetPawn()) : nullptr;
+	if (!TestNotNull(TEXT("Local player"), Pawn)) return false;
+	auto* Subsystem = World->GetSubsystem<UBlasterGraphicsSubsystem>();
+	const auto Id = Pawn->GetSkinId();
+	const auto Style = Pawn->GetSkinStyle();
+	Pawn->SetSkin(TEXT("Celeste"));
+	auto* Class = LoadClass<UMenuInGame>(nullptr, TEXT("/Game/Blueprints/HUD/WBP_MenuInGame.WBP_MenuInGame_C"));
+	auto* Menu = CreateWidget<UMenuInGame>(PC, Class);
+	Menu->MenuSetup();
+	Menu->GraphicSettingButton->OnClicked.Broadcast();
+	auto* Picker = Cast<UComboBoxString>(Menu->GetWidgetFromName(TEXT("HairQualityComboBox")));
+	if (TestNotNull(TEXT("Hair quality selector"), Picker))
+	{
+		const FString Lang = FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName();
+		TestEqual(TEXT("Three hair quality options"), Picker->GetOptionCount(), 3);
+		if (Lang == TEXT("en")) TestEqual(TEXT("Balanced in English"), Picker->GetOptionAtIndex(1), FString(TEXT("Balanced")));
+		if (Lang == TEXT("fr")) TestEqual(TEXT("Balanced in French"), Picker->GetOptionAtIndex(1), FString(TEXT("Équilibré")));
+		UE_LOG(LogTemp, Display, TEXT("Hair options %s: %s / %s / %s"), *Lang, *Picker->GetOptionAtIndex(0), *Picker->GetOptionAtIndex(1), *Picker->GetOptionAtIndex(2));
+		for (int32 I : {0, 2, 1})
+		{
+			Picker->SetSelectedIndex(I);
+			TestEqual(TEXT("Updates world"), int32(Subsystem->GetHairQuality()), I);
+			TestEqual(TEXT("Saved preset"), int32(USaveGraphicsSetting::Load()->HairQuality), I);
+			auto* Sync = Pawn->FindComponentByClass<ULODSyncComponent>();
+			const auto* Hair = Sync->CustomLODMapping.Find("Hair");
+			const TArray<int32> Expected = I == 0 ? TArray<int32>{3,5,7} : I == 2 ? TArray<int32>{0,1,3} : TArray<int32>{0,3,5};
+			TestTrue(TEXT("Live hair detail"), Hair && Hair->Mapping == Expected);
+		}
+	}
+	Pawn->SetSkin(Id,Style);
+	if (FParse::Param(FCommandLine::Get(),TEXT("StudioShots")))
+	{
+		ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]{
+			FScreenshotRequest::RequestScreenshot(TEXT("HairGraphics.png"),true,false);
+		},1.f));
+	}
+	ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Menu]{Menu->MenuTeardown();}, .6f));
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBlasterStudioTest, "Blaster.Skins.Studio",
 	EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
@@ -93,6 +145,50 @@ bool FBlasterStudioTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Camera active"),Deck->FittingCamera.IsValid() && PC->GetViewTarget() == Deck->FittingCamera.Get());
 	});
 	Shot(TEXT("WardrobeLook"));
+	if (FParse::Param(FCommandLine::Get(),TEXT("GroomShots")))
+	{
+		for (const auto& Skin : Catalog->Skins)
+		{
+			const FName Id = Skin.SkinId;
+			After(.2f,[=](){
+				Deck->SelectStyleRow(0);
+				Deck->ChangeLook(Catalog->FindIndex(Id)-Deck->SkinIndex);
+				Deck->bPortrait = true;
+				Deck->PreviewYaw = 0.f;
+				Deck->ShowLook(false);
+			});
+			After(.9f,[=,this](){
+				auto* Model = Deck->Mannequin.Get();
+				if (!TestNotNull(TEXT("Hair preview"), Model)) return;
+				for (auto* Part : TInlineComponentArray<UGroomComponent*>(Model))
+				{
+					if (Part->GetFName() != TEXT("Hair") || !Part->GroomAsset) continue;
+					const int32 Level = Part->GetForcedLOD();
+					UE_LOG(LogTemp, Display, TEXT("PreviewHair %s level %d simulated %d"), *Id.ToString(), Level, Part->GroomAsset->IsSimulationEnable(0,0));
+					TestEqual(Id.ToString() + TEXT(" close-up LOD"), Level, 0);
+				}
+			});
+			Shot(TEXT("HairFront") + Id.ToString());
+			After(.1f,[=](){ Deck->PreviewYaw = 95.f; });
+			Shot(TEXT("HairSide") + Id.ToString());
+			if (Id == TEXT("Celeste") || Id == TEXT("Tuya") || Id == TEXT("Ettore"))
+			{
+				auto* Graphics = World->GetSubsystem<UBlasterGraphicsSubsystem>();
+				for (auto Quality : {EBlasterHairQuality::Performance, EBlasterHairQuality::Ultra})
+				{
+					After(.1f,[=](){ Graphics->SetHairQuality(Quality); });
+					Shot((Quality == EBlasterHairQuality::Ultra ? TEXT("Ultra") : TEXT("Perf")) + Id.ToString());
+				}
+				After(.1f,[=](){ Graphics->SetHairQuality(EBlasterHairQuality::Balanced); });
+			}
+			After(.1f,[=](){ Deck->PreviewYaw = 0.f; });
+		}
+		After(.2f,[=](){
+			Deck->ChangeLook(Catalog->FindIndex("Victor")-Deck->SkinIndex);
+			Deck->bPortrait = false;
+			Deck->ShowLook(false);
+		});
+	}
 	if (Owned && FParse::Param(FCommandLine::Get(),TEXT("FacialShots")))
 	{
 		for (const auto& Skin : Catalog->Skins)
@@ -237,12 +333,28 @@ bool FBlasterStudioTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Store button matches configuration"), Panel.Pick({540,747}).Button ==
 				(ABlasterCharacter::WardrobeDlcAppId() > 0 ? B::Store : B::None));
 			const int32 Original = Deck->SkinIndex;
-			const int32 First = Original / 6 * 6;
-			for (int32 I=0; I<6 && Catalog->Skins.IsValidIndex(First+I); ++I)
+			constexpr int32 PageSize = SWardrobePanel::PageSize;
+			const int32 First = Original / PageSize * PageSize;
+			const int32 Step = Catalog->Skins.Num() > PageSize ? 82 : 100;
+			for (int32 I=0; I<PageSize && Catalog->Skins.IsValidIndex(First+I); ++I)
 			{
-				const auto Hit = Panel.Pick({276.+528*(I%2),177.+132*(I/2)});
+				const auto Hit = Panel.Pick({276.+528*(I%2),155.+Step*(I/2)});
 				TestTrue(TEXT("Grid selects the expected character"), Hit.Button == B::Skin && Hit.Index == First+I);
 			}
+			if (Catalog->Skins.Num() == 8)
+			{
+				Deck->ClickPanel({804.,465.});
+				TestEqual(TEXT("Last skin directly accessible"), Deck->SkinIndex, 7);
+				Deck->ChangeLook(Original-Deck->SkinIndex);
+			}
+			TArray<FString> Extra;
+			for (int32 I=0; I<10; ++I) Extra.Add(FString::FromInt(I));
+			auto Paged = SNew(SWardrobePanel);
+			Paged->Refresh({}, {}, Extra, {}, 0, 0, false, false, false, false, true);
+			TestEqual(TEXT("Next page"), Paged->Pick({960,480}).Index, 8);
+			Paged->Refresh({}, {}, Extra, {}, 8, 0, false, false, false, false, true);
+			TestEqual(TEXT("Last partial page"), Paged->Pick({804,155}).Index, 9);
+			TestEqual(TEXT("Previous page"), Paged->Pick({120,480}).Index, 0);
 			if (First+1 < Catalog->Skins.Num())
 			{
 				Deck->ClickPanel({Original == First ? 804. : 276.,177.});

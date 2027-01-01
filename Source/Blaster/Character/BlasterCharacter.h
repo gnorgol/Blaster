@@ -46,6 +46,7 @@ public:
 	virtual void PawnClientRestart() override;
 	FName GetSkinId() const { return SkinId; }
 	void SetSkin(FName Id, FBlasterStyle Style = {});
+	void RefreshHairQuality();
 	const FBlasterStyle& GetSkinStyle() const { return SkinStyle; }
 	bool CanCustomize() const;
 	static int32 WardrobeDlcAppId();

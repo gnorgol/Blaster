@@ -1,6 +1,8 @@
 // Guillaume Norgol. All rights reserved
 
 #include "SaveGraphicsSetting.h"
+#include "Blaster/Character/BlasterCharacter.h"
+#include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/EngineTypes.h"
 #include "Engine/World.h"
@@ -14,7 +16,13 @@
 
 namespace
 {
-	const FString GraphicsSlot(TEXT("BlasterGraphicsSetting"));
+	FString GraphicsSlot()
+	{
+#if WITH_DEV_AUTOMATION_TESTS
+		if (FParse::Param(FCommandLine::Get(), TEXT("BlasterTestProfile"))) return TEXT("BlasterGraphicsAutomation");
+#endif
+		return TEXT("BlasterGraphicsSetting");
+	}
 
 	void SetRenderMode(const TCHAR* Name, int32 Value)
 	{
@@ -42,8 +50,9 @@ void UBlasterGraphicsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	if (InWorld.IsNetMode(NM_DedicatedServer) || !InWorld.GetGameViewport()) return;
-	if (!UGameplayStatics::DoesSaveGameExist(GraphicsSlot, 0))
+	if (!UGameplayStatics::DoesSaveGameExist(GraphicsSlot(), 0))
 	{
+		SetHairQuality(EBlasterHairQuality::Balanced);
 		GetDefault<USaveGraphicsSetting>()->ApplyRayTracing();
 		// Console variables can survive a previous PIE run in the same editor process.
 		if (!USaveGraphicsSetting::CanGenerateFrames() && UStreamlineLibraryDLSSG::IsDLSSGSupported())
@@ -54,13 +63,28 @@ void UBlasterGraphicsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	USaveGraphicsSetting* Settings = USaveGraphicsSetting::Load();
+	SetHairQuality(Settings->HairQuality);
 	Settings->ApplyUpscaling(&InWorld);
 	Settings->ApplyStreamline();
 }
 
+void UBlasterGraphicsSubsystem::SetHairQuality(EBlasterHairQuality Quality)
+{
+	// Reapply after a global scalability change, even if the hair preset is unchanged.
+	SetRenderMode(TEXT("r.HairStrands.Visibility.MSAA.SamplePerPixel"),
+		Quality == EBlasterHairQuality::Ultra ? 8 : Quality == EBlasterHairQuality::Performance ? 2 : 4);
+	if (HairQuality == Quality) return;
+	HairQuality = Quality;
+	// Cosmetic only. Each client chooses its own detail for all visible players and bots.
+	for (TActorIterator<ABlasterCharacter> It(GetWorld()); It; ++It)
+	{
+		It->RefreshHairQuality();
+	}
+}
+
 USaveGraphicsSetting* USaveGraphicsSetting::Load()
 {
-	auto* Settings = Cast<USaveGraphicsSetting>(UGameplayStatics::LoadGameFromSlot(GraphicsSlot, 0));
+	auto* Settings = Cast<USaveGraphicsSetting>(UGameplayStatics::LoadGameFromSlot(GraphicsSlot(), 0));
 	if (!Settings)
 	{
 		Settings = NewObject<USaveGraphicsSetting>();
@@ -73,7 +97,7 @@ USaveGraphicsSetting* USaveGraphicsSetting::Load()
 
 void USaveGraphicsSetting::Save()
 {
-	if (!UGameplayStatics::SaveGameToSlot(this, GraphicsSlot, 0))
+	if (!UGameplayStatics::SaveGameToSlot(this, GraphicsSlot(), 0))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Failed to save Blaster graphics preferences"));
 	}
@@ -160,6 +184,7 @@ bool USaveGraphicsSetting::CanUseVibrance()
 
 void USaveGraphicsSetting::ValidateModes()
 {
+	if (HairQuality > EBlasterHairQuality::Ultra) HairQuality = EBlasterHairQuality::Balanced;
 	// A save can move between GPUs, drivers or rendering backends.
 	if ((CurrentUpscaleMode == EUpscaleMode::EUM_DLSS && !UDLSSLibrary::IsDLSSSupported()) ||
 		(CurrentUpscaleMode == EUpscaleMode::EUM_ImageScaling && !UNISLibrary::IsNISSupported()) ||

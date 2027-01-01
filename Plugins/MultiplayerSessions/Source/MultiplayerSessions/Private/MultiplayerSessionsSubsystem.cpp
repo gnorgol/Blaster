@@ -5,6 +5,11 @@
 #include "OnlineSubsystem.h"
 #include "OnlineSessionSettings.h"
 #include <Online/OnlineSessionNames.h>
+#if PLATFORM_WINDOWS
+THIRD_PARTY_INCLUDES_START
+#include "steam/steam_api.h"
+THIRD_PARTY_INCLUDES_END
+#endif
 
 
 UMultiplayerSessionsSubsystem::UMultiplayerSessionsSubsystem():
@@ -19,6 +24,35 @@ UMultiplayerSessionsSubsystem::UMultiplayerSessionsSubsystem():
 	{
 		SessionInterface = Subsystem->GetSessionInterface();
 	}
+}
+
+void UMultiplayerSessionsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+#if PLATFORM_WINDOWS
+	// CommandDeck can be the first map without ever opening the old main menu.
+	// Keep editor previews and explicit launch preferences intact.
+	FString Override;
+	if (!IsRunningGame() || IsRunningDedicatedServer() ||
+		FParse::Value(FCommandLine::Get(), TEXT("culture="), Override) ||
+		FParse::Value(FCommandLine::Get(), TEXT("language="), Override)) return;
+
+	const auto* OSS = IOnlineSubsystem::Get();
+	if (!OSS || OSS->GetSubsystemName() != TEXT("STEAM")) return;
+	auto* Apps = SteamApps();
+	if (!Apps) return;
+	static const TMap<FString, FString> Languages = {
+		{TEXT("english"), TEXT("en")}, {TEXT("french"), TEXT("fr")}, {TEXT("german"), TEXT("de")},
+		{TEXT("spanish"), TEXT("es")}, {TEXT("latam"), TEXT("es")}, {TEXT("italian"), TEXT("it")},
+		{TEXT("portuguese"), TEXT("pt")}, {TEXT("brazilian"), TEXT("pt")}, {TEXT("greek"), TEXT("el")},
+		{TEXT("russian"), TEXT("ru")}, {TEXT("ukrainian"), TEXT("uk")}, {TEXT("japanese"), TEXT("ja")},
+		{TEXT("vietnamese"), TEXT("vi")}, {TEXT("tchinese"), TEXT("zh-Hant")}, {TEXT("thai"), TEXT("th")}
+	};
+	if (const auto* Language = Languages.Find(UTF8_TO_TCHAR(Apps->GetCurrentGameLanguage())))
+	{
+		FInternationalization::Get().SetCurrentLanguage(*Language);
+	}
+#endif
 }
 
 void UMultiplayerSessionsSubsystem::CreateSession(int32 NumPublicConnections, FString GameMode, FString MapName)
